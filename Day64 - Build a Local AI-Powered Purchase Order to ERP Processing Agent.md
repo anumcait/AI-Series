@@ -862,6 +862,7 @@ with tab_logs:
      - Validation: Agent flagged `DUPLICATE PO DETECTED` (previously processed under `SO-2026-1001`), automatically disabling approval to prevent double-billing.
 
 ### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/9fb4036f-48e8-417d-93e1-7fc2f84f92e8" />
 <img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/6d76a854-e4a9-4c15-862b-6c1fffb79346" />
 <img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/17b84766-7308-4868-a87e-7807b577ced3" />
 <img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/401b1c6a-06fd-4ebc-b7cb-c7a753c25b03" />
