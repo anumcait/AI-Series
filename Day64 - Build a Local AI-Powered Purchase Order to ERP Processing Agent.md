@@ -861,12 +861,14 @@ with tab_logs:
      - Document: Customer re-submitted `PO-AERO-9941`.
      - Validation: Agent flagged `DUPLICATE PO DETECTED` (previously processed under `SO-2026-1001`), automatically disabling approval to prevent double-billing.
 
-## Important Limitations
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/6d76a854-e4a9-4c15-862b-6c1fffb79346" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/17b84766-7308-4868-a87e-7807b577ced3" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/401b1c6a-06fd-4ebc-b7cb-c7a753c25b03" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/aa50affd-2928-4526-8856-19d7f01ed69a" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/f78e597a-0f3e-477e-b49c-4437e4851bcf" />
 
-- PDF text extraction currently relies on digital text stream ingestion; noisy scanned image documents in production require pre-processing with PaddleOCR or OpenCV skew correction.
-- Product alias matching uses in-database keyword mapping; large-scale catalogs exceeding 100,000 SKUs require embedding-based vector semantic search (e.g. pgvector or ChromaDB).
-- Inventory reservation updates are performed synchronously within the local SQLite instance; enterprise ERPs require two-phase commit (2PC) or asynchronous message queues (Kafka) to interface with SAP BAPI or Oracle NetSuite REST web services.
 
-## Outcome
 
-Successfully built, verified, and documented an intelligent Local AI-Powered Purchase Order to ERP Processing Agent that extracts unstructured PO documents, resolves product aliases against ERP master data, audits duplicate orders, prices, credit limits, and warehouse availability, and enforces Human-in-the-Loop approval while automatically reserving inventory.
+
+
