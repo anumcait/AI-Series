@@ -22740,3 +22740,184 @@ Autonomous AI agents are programmatically restricted from issuing live financial
 - Identification and resolution of multi-dimensional trade-offs (Price vs. Speed vs. Quality).
 - Enterprise governance protocols and Human-in-the-Loop (HITL) authorization gates for financial transactions.
 - Visualizing multi-agent execution traces and supplier trade-offs with Plotly Radar charts in Streamlit.
+
+
+---
+
+# Day 64 — Purchase Order to ERP Processing Agent
+
+## 1. System Architecture & Document-to-ERP Ingestion Pipeline
+
+In enterprise business operations, a critical friction point exists between external business partners and internal transactional systems. Business customers submit Purchase Orders (POs) in human-readable, unstructured formats—such as PDFs, scanned documents, email text, or EDI transmissions. Conversely, Enterprise Resource Planning (ERP) databases require rigid, relational transactional structures: customer master foreign keys, verified product SKUs, exact contract unit prices, delivery milestone dates, and real-time inventory allocation.
+
+```
+                  [Customer Inbound Purchase Order (PDF / Text)]
+                                        │
+                                        ▼
+                  ┌───────────────────────────────────────────┐
+                  │   Document Ingestion & Pre-Processing     │
+                  └─────────────────────┬─────────────────────┘
+                                        ▼
+                  ┌───────────────────────────────────────────┐
+                  │    AI Entity Extraction (Qwen3 / Vision)  │
+                  │   - Header: Customer, PO #, Terms, Dates  │
+                  │   - Lines: Part Ref, Description, Qty, Prc│
+                  └─────────────────────┬─────────────────────┘
+                                        ▼
+                  ┌───────────────────────────────────────────┐
+                  │   ERP Master Data Resolution Engine       │
+                  │   - Customer Verification                 │
+                  │   - SKU & Alias Keyword Resolution        │
+                  └─────────────────────┬─────────────────────┘
+                                        ▼
+                  ┌───────────────────────────────────────────┐
+                  │     Multi-Point Business Rule Engine      │
+                  │   1. Duplicate PO Check                   │
+                  │   2. Contract Price Tolerance Audit       │
+                  │   3. Credit Limit Headroom Check          │
+                  │   4. Unreserved Stock Availability Check  │
+                  └─────────────────────┬─────────────────────┘
+                                        │
+                         ┌──────────────┴──────────────┐
+                         ▼                             ▼
+                 [Clean Orders 🟢]             [Exceptions 🟡 / 🔴]
+                         │                             │
+                         └──────────────┬──────────────┘
+                                        ▼
+                  ┌───────────────────────────────────────────┐
+                  │  Human-in-the-Loop (HITL) Review Queue    │
+                  └─────────────────────┬─────────────────────┘
+                                        ▼ (Manager Authorization)
+                  ┌───────────────────────────────────────────┐
+                  │        ERP Sales Order Generation         │
+                  │   - Header -> sales_orders                │
+                  │   - Lines  -> sales_order_lines           │
+                  │   - Auto Stock Reservation in products    │
+                  └───────────────────────────────────────────┘
+```
+
+The system implements an automated, closed-loop **Document-to-ERP Processing Pipeline**:
+- **Ingestion & Extraction**: Parses unstructured input text into a strictly typed Pydantic contract (`ExtractedPOData`).
+- **Master Data Resolution**: Bridges external naming conventions with internal master catalogs using exact and alias-based fuzzy search.
+- **Automated Exception Auditing**: Enforces business validation rules prior to transactional commitment.
+- **Stock Protection**: Automatically updates `reserved_qty` in the ERP product catalog upon sales order confirmation, preventing phantom inventory and double-allocation before physical warehouse picking.
+
+---
+
+## 2. Unstructured Document Parsing & Entity Extraction
+
+### 2.1 Extraction Schema Contracts
+The extraction stage maps natural language document layouts into strongly-typed data structures:
+
+```python
+class POLineItem(BaseModel):
+    line_num: int
+    customer_part_ref: str
+    description: str
+    quantity: int
+    unit_price: float
+
+class ExtractedPOData(BaseModel):
+    customer_name: str
+    customer_po_number: str
+    po_date: str
+    requested_delivery_date: str
+    payment_terms: str
+    line_items: List[POLineItem]
+```
+
+### 2.2 Extraction Resilience
+Document ingestion deploys a dual-mode parser:
+1. **Cognitive LLM Extraction**: Local Qwen3 models are prompted with a strict JSON system prompt instructing the model to isolate customer identifiers, purchase order numbers, line item tables, and delivery terms.
+2. **Deterministic Structural Fallback**: If the local model encounters high inference latency, timeouts, or unstructured anomalies, an embedded deterministic regex parser extracts labeled fields and table rows, ensuring zero operational downtime.
+
+---
+
+## 3. ERP Master Data Matching & Fuzzy Alias Resolution
+
+### 3.1 The Semantic Gap in Industrial Commerce
+Customers rarely order parts using the vendor's internal SKU. An aerospace buyer might order *"20mm Aero Titanium Bars"*, while the internal ERP catalog records the item as SKU `SKU-ALLOY-01` (`Aerospace Titanium Alloy Rods`).
+
+### 3.2 Tiered Resolution Algorithm
+To accurately resolve customer line items to internal database entities, the system executes a three-tiered matching cascade:
+
+```
+[Customer Part Reference / Description]
+                  │
+                  ▼
+         [Tier 1: Direct SKU Match]
+                  │ (Match not found)
+                  ▼
+      [Tier 2: Substring Name Match]
+                  │ (Match not found)
+                  ▼
+  [Tier 3: Alias Keyword Disjunction Match]
+                  │
+                  ▼
+        [Matched Product SKU or UNMAPPED]
+```
+
+1. **Tier 1 (Exact SKU Match)**: Evaluates whether the customer's part number directly matches an existing `sku` in `products`.
+2. **Tier 2 (Canonical Name Search)**: Performs bidirectional case-insensitive substring comparisons between customer descriptions and ERP `product_name`.
+3. **Tier 3 (Alias Keyword Matching)**: Scans a comma-separated `alias_keywords` field in the product master table. If customer terms match known industry aliases (e.g., `titanium rod`, `aero titanium`, `20mm alloy rod`), the system binds the line item to the canonical SKU.
+
+---
+
+## 4. Multi-Point Business Rule Validation & Exception Handling
+
+Before drafting a financial transaction in an enterprise database, incoming orders must pass a sequence of deterministic validation gates:
+
+### 4.1 Duplicate Purchase Order Detection
+- **Mechanism**: The system queries `sales_orders` where `customer_po_number = ?`.
+- **Business Impact**: Prevents customer accounting duplicate submissions from generating duplicate manufacturing jobs and double-billing. Orders failing this gate are locked with a `REJECTED (Duplicate)` status.
+
+### 4.2 Contract Price Tolerance Audit
+- **Calculation**:
+  $$\Delta_{\text{price}} = |\text{Customer PO Unit Price} - \text{Contracted Catalog Unit Price}|$$
+- **Threshold**: If $\Delta_{\text{price}} > 0.01$, an exception is registered. Customers attempting to order items below contractually agreed rates are flagged for managerial approval or price override.
+
+### 4.3 Credit Headroom & Account Status Check
+- **Formulation**:
+  $$\text{Remaining Credit Headroom} = \text{Credit Limit} - \text{Current Account Balance}$$
+  $$\text{Credit Approved} \iff \text{Order Total Amount} \le \text{Remaining Credit Headroom}$$
+- **Account State**: If customer master status is set to `CREDIT_HOLD`, the order is halted regardless of order value.
+
+### 4.4 Inventory Availability & Stock Reservation
+- **Unreserved Stock Calculation**:
+  $$\text{Unreserved Stock} = \text{Stock on Hand} - \text{Reserved Qty}$$
+- **Shortage Assessment**: If $\text{Ordered Quantity} > \text{Unreserved Stock}$, a stock deficit warning is raised.
+- **Automatic Stock Reservation**: Upon managerial approval of the Sales Order, the database immediately executes an atomic update:
+  $$\text{Reserved Qty}_{\text{new}} = \text{Reserved Qty}_{\text{old}} + \text{Ordered Quantity}$$
+  This locks the physical inventory in the ERP database, ensuring subsequent jobs or buyers cannot claim the same units while the current order awaits warehouse picking.
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Phantom inventory double-allocation** | Creating sales orders without reserving warehouse stock | Increment `reserved_qty` immediately upon Sales Order creation |
+| **Duplicate sales orders from re-sent emails** | Customer emailing duplicate PO PDF after minor revision | Enforce a unique constraint on `customer_po_number` in `sales_orders` |
+| **Unmapped line items crashing ERP creation** | Customer using custom proprietary part numbers | Implement a fallback alias dictionary and flag unmapped items as `UNMAPPED` for human review |
+| **Silent customer under-billing** | AI blindly accepting customer-stated prices without catalog verification | Audit customer PO unit price against master contract price lists and raise discrepancy exceptions |
+| **Streamlit duplicate key collision on rerun** | Dynamic UI buttons in approval tabs lacking unique IDs | Assign explicit keys parameterized by document ID: `key=f"btn_so_{po_number}"` |
+
+---
+
+## 6. Important Limitations
+
+- Document parsing currently operates on text streams; noisy physical scans requiring image de-skewing or handwritten text recognition require integration with computer vision models (PaddleOCR, Tesseract, or TrOCR).
+- Alias keyword matching is bounded by relational database string operations; enterprise catalogs containing hundreds of thousands of parts require embedding-based dense retrieval (pgvector).
+- Inventory reservation updates are performed locally within an SQLite relational instance; enterprise distributed ERP implementations require two-phase commit (2PC) or asynchronous message queues (Kafka, RabbitMQ) to interface with SAP BAPI or Oracle NetSuite REST services.
+
+---
+
+## 7. Key Concepts Learned
+
+- End-to-end architectural flow of unstructured document-to-ERP transaction automation.
+- Structured entity extraction from business purchase order documents using local LLMs and Pydantic schemas.
+- Master data normalization and multi-tier fuzzy SKU alias matching.
+- Multi-point business validation: Duplicate PO detection, price tolerance auditing, credit limit headroom, and delivery schedule verification.
+- The vital role of automated inventory reservation (`reserved_qty`) in preventing phantom stock and double-allocation.
+- Human-in-the-Loop (HITL) exception workflows for enterprise order management.
+- Live database synchronization and transactional audit trail logging in Streamlit.
