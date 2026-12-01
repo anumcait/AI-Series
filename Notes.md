@@ -22921,3 +22921,190 @@ Before drafting a financial transaction in an enterprise database, incoming orde
 - The vital role of automated inventory reservation (`reserved_qty`) in preventing phantom stock and double-allocation.
 - Human-in-the-Loop (HITL) exception workflows for enterprise order management.
 - Live database synchronization and transactional audit trail logging in Streamlit.
+
+
+---
+
+# Day 65 — Local AI-Powered Inventory Intelligence Agent
+
+## 1. System Architecture & Smart Inventory Management Pipeline
+
+Traditional ERP inventory modules operate as passive ledgers: they record stock quantities, goods receipts, and store issues, leaving inventory managers to manually export spreadsheets to detect impending stockouts or obsolete materials. An Inventory Intelligence Agent transforms static ERP balances into proactive operational decisions by combining time-series demand forecasting, multi-dimensional SKU classification, statistical safety stock modeling, and grounded local LLM advisory synthesis.
+
+```
+              [ERP Inventory Database: Items, Pending POs, 90d Movements]
+                                          │
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │   Data Ingestion & Net Position Profiling    │
+                   │   - Unreserved Stock = On Hand - Reserved    │
+                   │   - Effective Stock  = Unreserved + Pending  │
+                   └──────────────────────┬───────────────────────┘
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │   90-Day Consumption & Linear Trend Model    │
+                   │   - Average Daily Usage (90d vs 30d)         │
+                   │   - Usage Volatility (Std Dev) & 30d Forecast│
+                   └──────────────────────┬───────────────────────┘
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │     SKU Classification & Risk Detection      │
+                   │   - ABC Pareto Value Tiers (80 / 15 / 5)     │
+                   │   - FSN Velocity (Fast / Slow / Non-Moving)  │
+                   │   - Days of Supply (DOS) vs Lead Time        │
+                   └──────────────────────┬───────────────────────┘
+                                          │
+                          ┌───────────────┴───────────────┐
+                          ▼                               ▼
+                 [Shortage Risk 🔴 / 🟠]         [Excess / Dead Stock 🟡 / ⚫]
+                 - Dynamic ROP Calculation       - Days Inactive Audit
+                 - Replenishment Lot Sizing      - Frozen Working Capital
+                          │                               │
+                          └───────────────┬───────────────┘
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │     Local Qwen3 Natural Language Advisor     │
+                   │   - Grounded Executive Risk Briefing         │
+                   │   - Multi-Sheet OpenPyXL Excel Export        │
+                   └──────────────────────────────────────────────┘
+```
+
+The system enforces a strict separation between **deterministic quantitative forecasting** (handled by Pandas, NumPy, and Scikit-learn) and **cognitive explanation and natural-language Q&A** (handled by local Qwen3 via Ollama).
+
+---
+
+## 2. Core Inventory Intelligence Mathematical Models
+
+### 2.1 Net Available & Effective Stock Position
+Accurate shortage detection must isolate physical stock already committed to active work orders or sales orders before accounting for open supplier shipments:
+
+$$\text{Net Available Stock} = \max\Big(0,\; \text{Stock on Hand} - \text{Reserved Qty}\Big)$$
+
+$$\text{Effective Stock Position} = \text{Net Available Stock} + \text{Pending Inbound POs}$$
+
+### 2.2 Linear Demand Trend Forecasting
+Historical store issue movements over the trailing 90 days are aggregated onto a continuous daily calendar grid (zero-filling days with no warehouse issues to preserve true average burn rates). Ordinary Least Squares (OLS) linear regression models consumption velocity:
+
+$$\hat{y}_t = \beta_0 + \beta_1 \cdot t$$
+
+- Predictions are clipped at zero ($\max(0, \hat{y}_t)$) to prevent negative demand projections on declining SKUs.
+- Items with zero consumption over the most recent 60+ days are explicitly clamped to a forecasted demand of $0$ to prevent statistical noise from masking dead stock.
+- Projected 30-day demand is computed as $\sum_{t=90}^{119} \hat{y}_t$.
+
+### 2.3 Days of Supply (DOS) & Stockout Horizon
+Days of Supply translates unit counts into operational survival time, allowing direct comparison against supplier replenishment lead times:
+
+$$\text{DOS}_{\text{available}} = \frac{\text{Net Available Stock}}{\text{Forecasted Daily Demand}}$$
+
+$$\text{DOS}_{\text{effective}} = \frac{\text{Effective Stock Position}}{\text{Forecasted Daily Demand}}$$
+
+A **Critical Stockout Risk** occurs whenever $\text{DOS}_{\text{available}} \le \text{Supplier Lead Time}$, meaning current shelf stock will exhaust before a newly placed emergency order can physically arrive.
+
+### 2.4 Statistical Dynamic Safety Stock & Reorder Point (ROP)
+Rather than relying on static spreadsheet thresholds that become obsolete when factory consumption accelerates, the engine computes a dynamic statistical Reorder Point targeting a 95% cycle service level ($Z = 1.65$):
+
+$$\text{Safety Stock}_{\text{dynamic}} = \left\lceil Z \cdot \sigma_d \cdot \sqrt{L} \right\rceil$$
+
+$$\text{Dynamic ROP} = \left\lceil (\text{Forecasted Daily Demand} \times L) + \text{Safety Stock}_{\text{dynamic}} \right\rceil$$
+
+Where $\sigma_d$ is the standard deviation of daily consumption and $L$ is the supplier lead time in days.
+
+---
+
+## 3. Multi-Dimensional SKU Classification: ABC & FSN Analysis
+
+### 3.1 ABC Analysis (Pareto Value Prioritization)
+SKUs are ranked by annualized consumption value ($\text{ADU}_{90} \times 365 \times \text{Unit Cost}$):
+- **Class A**: Top SKUs contributing up to $80\%$ of total annual consumption value (strictest monitoring and tightest safety controls).
+- **Class B**: Intermediate SKUs contributing the next $15\%$ ($80\%$–$95\%$ cumulative value).
+- **Class C**: Low-value or zero-usage SKUs accounting for the remaining $5\%$.
+
+### 3.2 FSN Analysis (Movement Velocity)
+FSN isolates physical warehouse turnover speed independent of unit price:
+- **Fast-Moving (F)**: High daily consumption velocity and frequent store issues.
+- **Slow-Moving (S)**: Low burn rate ($< 1.5$ units/day) or coverage exceeding $180$ days of supply.
+- **Non-Moving / Dead Stock (N)**: Zero store issues over the trailing $60+$ days or near-zero velocity ($< 0.05$ units/day).
+
+### 3.3 Frozen Working Capital Valuation
+Excess and obsolete inventory ties up corporate liquidity and consumes warehouse storage capacity:
+
+$$\text{Excess Units} = \max\Big(0,\; \text{Stock on Hand} - \text{Max Stock Cap}\Big)$$
+
+$$\text{Frozen Capital} = \begin{cases}
+\text{Stock on Hand} \times \text{Unit Cost} & \text{if SKU is Non-Moving (Dead Stock)} \\
+\text{Excess Units} \times \text{Unit Cost} & \text{if SKU is Excess or Slow-Moving} \\
+0.00 & \text{otherwise}
+\end{cases}$$
+
+---
+
+## 4. Relational Schema & Automated Reporting Engine
+
+### 4.1 Normalized Operational Tables
+```sql
+CREATE TABLE items (
+    sku VARCHAR(30) PRIMARY KEY,
+    item_name VARCHAR(120) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    warehouse VARCHAR(30) NOT NULL,
+    stock_on_hand INT NOT NULL,
+    reserved_qty INT NOT NULL,
+    min_stock INT NOT NULL,
+    max_stock INT NOT NULL,
+    unit_cost DECIMAL(10,2) NOT NULL,
+    lead_time_days INT NOT NULL,
+    supplier_name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE pending_pos (
+    po_number VARCHAR(30) PRIMARY KEY,
+    sku VARCHAR(30) NOT NULL,
+    quantity INT NOT NULL,
+    expected_in_days INT NOT NULL,
+    status VARCHAR(20) NOT NULL
+);
+
+CREATE TABLE stock_movements (
+    movement_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sku VARCHAR(30) NOT NULL,
+    tx_date DATE NOT NULL,
+    movement_type VARCHAR(20) NOT NULL,
+    quantity INT NOT NULL
+);
+```
+
+### 4.2 Grounded Natural Language Advisory & Excel Packaging
+- **Zero-Hallucination Prompt Grounding**: Rather than passing raw transaction logs to the LLM, the engine passes pre-validated summary rows containing exact DOS, Dynamic ROP, lead times, and frozen working capital totals into the prompt context.
+- **Multi-Sheet Excel Delivery**: Using `pandas.ExcelWriter` with `openpyxl` over an in-memory `io.BytesIO` buffer, the dashboard compiles a 4-tab executive workbook (`Executive Summary`, `Full SKU Risk Matrix`, `Reorder Action Plan`, `Slow & Dead Stock Audit`) ready for immediate distribution.
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Inflated Average Daily Usage (ADU)** | Averaging only days where a store issue occurred, omitting zero-issue days | Reindex movements onto a complete 90-day calendar range and fill missing dates with `0` |
+| **Division-by-zero in Days of Supply** | Non-moving dead stock has `forecast_daily_demand == 0` | Guard division with a threshold (`if forecast_daily > 0.05`) and cap dead-stock DOS at `999.0` |
+| **Static Reorder Points missing demand spikes** | Relying on outdated ERP `min_stock` values during production ramps | Compute a Dynamic ROP incorporating recent 30-day trend velocity and $\sigma_d \sqrt{L}$ safety buffers |
+| **Misleading healthy stock on high-reservation SKUs** | Computing Days of Supply on gross `stock_on_hand` instead of unreserved stock | Always deduct `reserved_qty` before computing available coverage |
+| **Streamlit chart ID conflicts on SKU switching** | Re-rendering Plotly figures inside dynamic selectors without unique keys | Parameterize every chart key with the active SKU (`key=f"fig_depletion_curve_{selected_sku}"`) |
+
+---
+
+## 6. Important Limitations
+
+- Demand forecasting uses a linear OLS trend over a 90-day window; highly seasonal industries (e.g. agriculture, retail holidays) require seasonal decomposition models such as SARIMA, Holt-Winters Exponential Smoothing, or Prophet.
+- Dynamic safety stock assumes normally distributed daily demand and fixed deterministic supplier lead times; environments with volatile vendor transit delays require combined demand-and-lead-time variance formulas ($\sqrt{L \cdot \sigma_d^2 + \bar{d}^2 \cdot \sigma_L^2}$).
+- The system operates on a local SQLite snapshot; real-time enterprise deployments require scheduled ETL connectors or read-replica SQLAlchemy links to production PostgreSQL/SAP databases.
+
+---
+
+## 7. Key Concepts Learned
+
+- Transitioning inventory systems from passive transaction ledgers to proactive predictive intelligence.
+- Calendar zero-filling and Ordinary Least Squares (OLS) linear trend demand forecasting with Scikit-learn.
+- Operational coverage modeling via Days of Supply (DOS) benchmarked directly against supplier lead times.
+- Statistical safety stock and Dynamic Reorder Point (ROP) formulation using cycle service level Z-scores.
+- Dual-axis inventory segmentation combining ABC Pareto value analysis and FSN velocity classification.
+- Quantifying frozen working capital trapped in excess overstock and non-moving dead stock.
+- Grounding local LLM natural-language Q&A in deterministic analytical telemetry and exporting multi-sheet OpenPyXL workbooks.

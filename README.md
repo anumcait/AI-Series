@@ -89,6 +89,7 @@ Each project focuses on solving a practical problem while understanding the conc
 | Day 62 | Build a Local AI-Powered Tool-Calling Enterprise Agent | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, Plotly, Pydantic, Model Context Protocol (MCP), ReAct Agent Planning, Multi-Step Tool Chaining, Safety Stock Optimization, Human-in-the-Loop Governance |
 | Day 63 | Build a Local AI-Powered Multi-Agent Procurement Automation System | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Plotly, Pydantic, Multi-Agent Orchestration, State Blackboard, Inventory Auditing, Lot Sizing, Multi-Criteria Supplier Benchmarking (MCDA), Cost Optimization, Human-in-the-Loop Governance |
 | Day 64 | Build a Local AI-Powered Purchase Order to ERP Processing Agent | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, Plotly, Pydantic, Unstructured Document Extraction, Master Data Matching, Fuzzy Alias Resolution, Business Rule Validation, Automated Stock Reservation, Human-in-the-Loop SO Creation |
+| Day 65 | Build a Local AI-Powered Inventory Intelligence Agent | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Plotly, OpenPyXL, Pydantic, SKU Velocity, ABC-FSN Classification, 30-Day Demand Forecasting, Dynamic Reorder Point, Stockout Horizon Detection, Dead Stock & Working Capital Audit |
 
 ---
 
@@ -291,3 +292,7 @@ Build an autonomous local AI-powered Multi-Agent Procurement Automation System u
 
 # 🚀 Day 64 — Local AI-Powered Purchase Order to ERP Processing Agent 📄🏢⚡
 Build an autonomous local AI-powered document-to-ERP processing agent using Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, and Plotly that ingests unstructured customer purchase order documents (PDFs, scans, text), extracts order entities, resolves product aliases against the ERP Product Catalog, validates duplicate PO numbers, contracted pricing, customer credit limits, and warehouse stock availability, and stages a validated Sales Order draft for Human-in-the-Loop approval while automatically reserving inventory.
+
+
+# 🚀 Day 65 — Local AI-Powered Inventory Intelligence Agent 📊🧠📦
+Build an autonomous local AI-powered Inventory Intelligence Agent using Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Plotly, and OpenPyXL that analyzes 90-day material consumption movements, forecasts 30-day SKU demand via linear trend regression, classifies items across ABC value and FSN velocity tiers, calculates Days of Supply against supplier lead times, computes dynamic statistical Reorder Points, flags dead stock and working capital traps, answers natural language inventory queries, and exports multi-sheet Excel intelligence reports.
