@@ -900,6 +900,15 @@ with tab_db:
 - Statistical safety stock assumes deterministic supplier lead times; supply chains experiencing erratic vendor shipping delays should incorporate lead-time variance ($\sigma_L$) into safety stock formulas.
 - Data resides in a local SQLite replica; production factory deployments should connect directly to live PostgreSQL/SAP read-replicas via SQLAlchemy.
 
-## Outcome
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/f027f4a9-42af-48e5-8eeb-88f24673d99b" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/0caf0c67-adcb-4932-9363-47be8a5a59d4" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/8d322db4-c55b-4172-8cbd-9894ef9d4cd5" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/3a457125-c036-4a3b-942f-6e3c34ef3f8b" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/5359b517-c08b-44f2-a5b0-81440dac4174" />
 
-Successfully designed, implemented, and verified a Local AI-Powered Inventory Intelligence Agent that turns raw ERP stock balances and warehouse issue logs into 30-day demand forecasts, dynamic statistical Reorder Points, ABC/FSN classifications, working capital recovery audits, grounded Qwen3 natural-language advisories, and downloadable multi-sheet Excel management reports.
+
+
+
+
+
