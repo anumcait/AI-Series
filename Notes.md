@@ -23108,3 +23108,154 @@ CREATE TABLE stock_movements (
 - Dual-axis inventory segmentation combining ABC Pareto value analysis and FSN velocity classification.
 - Quantifying frozen working capital trapped in excess overstock and non-moving dead stock.
 - Grounding local LLM natural-language Q&A in deterministic analytical telemetry and exporting multi-sheet OpenPyXL workbooks.
+
+
+---
+
+# Day 66 — Local AI-Powered Demand Forecasting System
+
+## 1. System Architecture & Predictive Demand Planning Pipeline
+
+Effective industrial supply chain planning requires looking months ahead rather than reacting only when warehouse bins hit zero. A Demand Forecasting System transforms multi-year ERP production consumption and material issue ledgers into calibrated future material requirements by separating historical data engineering, statistical and machine learning forecasting, chronological out-of-sample validation, and cognitive business interpretation.
+
+```
+              [24-Month ERP Consumption Ledger / Custom CSV Upload]
+                                         │
+                                         ▼
+                 ┌───────────────────────────────────────────────┐
+                 │      Data Hygiene & Time-Series Preparation   │
+                 │   - Full Calendar Grid Reindexing             │
+                 │   - Linear Gap Imputation & IQR Outlier Cap   │
+                 │   - Resampling (Daily / Weekly / Monthly)     │
+                 └───────────────────────┬───────────────────────┘
+                                         ▼
+                 ┌───────────────────────────────────────────────┐
+                 │    Additive Trend & Seasonality Decomposition │
+                 │      Y(t) = Trend(t) + Seasonal(t) + Noise    │
+                 └───────────────────────┬───────────────────────┘
+                                         ▼
+                 ┌───────────────────────────────────────────────┐
+                 │    Chronological Time-Based Backtesting       │
+                 │  [Earlier 85% Train] ──► [Recent 15% Holdout] │
+                 │  1. Seasonal Naive Baseline                   │
+                 │  2. Holt-Winters Exponential Smoothing        │
+                 │  3. Ridge Fourier Seasonal Regression (ML)    │
+                 │  4. Gradient Boosting Regressor (ML)          │
+                 └───────────────────────┬───────────────────────┘
+                                         ▼
+                 ┌───────────────────────────────────────────────┐
+                 │   Champion Selection (Lowest Holdout RMSE)    │
+                 │   - Retrain on 100% History -> 90d Forecast   │
+                 │   - 95% Prediction Interval (+/- 1.96 * RMSE) │
+                 └───────────────────────┬───────────────────────┘
+                                         ▼
+                 ┌───────────────────────────────────────────────┐
+                 │   Shortage Detection & Grounded Qwen3 Advisor │
+                 │   - Supply Coverage vs. Forecasted Demand     │
+                 │   - Order Release Date & CSV / Excel Exports  │
+                 └───────────────────────────────────────────────┘
+```
+
+A foundational architectural rule governs this system: **statistical and machine learning models calculate all numerical forecasts and error metrics; the local LLM (Qwen3) explains patterns, accuracy trade-offs, and procurement recommendations without fabricating forecast values.**
+
+---
+
+## 2. Historical Data Cleaning & Additive Decomposition
+
+### 2.1 Calendar Reindexing, Imputation & Outlier Winsorization
+Raw ERP transaction tables contain missing operational logging days and anomalous data-entry spikes (such as accidental duplicate issue postings):
+- **Gap Imputation**: Daily consumption logs are reindexed onto an unbroken calendar axis, and missing dates are reconstructed via linear time interpolation.
+- **IQR Anomaly Capping**: Extreme one-off spikes distort trend slopes and inflate safety buffers. Values exceeding the interquartile fence are winsorized:
+  $$\text{Upper Fence} = Q_3 + 1.5 \cdot (Q_3 - Q_1)$$
+  $$\text{Lower Fence} = \max\Big(0,\; Q_1 - 1.5 \cdot (Q_3 - Q_1)\Big)$$
+- **Granularity Alignment**: Cleaned daily observations are resampled cleanly to **Daily**, **Weekly (`W-SUN`)**, or **Monthly (`ME`)** totals, dropping incomplete trailing partial periods to avoid artificial end-of-series cliffs.
+
+### 2.2 Trend vs. Seasonality Decomposition
+Separating structural growth from recurring cycles enables managers to distinguish permanent capacity expansion from predictable seasonal peaks:
+
+$$Y_t = T_t + S_t + R_t$$
+
+- **Trend ($T_t$)**: Extracted via a centered rolling moving average capturing long-term demand drift.
+- **Seasonality ($S_t$)**: Computed by averaging detrended deviations ($Y_t - T_t$) across identical calendar periods (month or ISO week) and mean-centering around zero.
+- **Residual ($R_t$)**: Unexplained stochastic shop-floor variance ($Y_t - T_t - S_t$).
+
+---
+
+## 3. Statistical vs. Machine Learning Forecasting Models
+
+### 3.1 Seasonal Naive Baseline
+Establishes a strict performance floor by projecting the most recent complete seasonal cycle forward:
+
+$$\hat{y}_{T+h} = y_{T+h-m}$$
+
+Any sophisticated statistical or machine learning model must beat the Seasonal Naive baseline on unseen holdout data to justify operational adoption.
+
+### 3.2 Holt-Winters Triple Exponential Smoothing (Statistical)
+Recursively maintains three evolving state equations—level ($\ell_t$), linear trend ($b_t$), and seasonal index ($s_t$) with smoothing parameters $\alpha, \beta, \gamma$:
+
+$$\ell_t = \alpha (y_t - s_{t-m}) + (1 - \alpha)(\ell_{t-1} + b_{t-1})$$
+$$b_t = \beta (\ell_t - \ell_{t-1}) + (1 - \beta) b_{t-1}$$
+$$s_t = \gamma (y_t - \ell_t) + (1 - \gamma) s_{t-m}$$
+$$\hat{y}_{t+h} = \ell_t + h \cdot b_t + s_{t+h-m}$$
+
+### 3.3 Fourier Cyclical Feature Engineering for Machine Learning
+Standard regression and tree-based models cannot natively understand circular calendar boundaries (e.g., December 31 and January 1 are adjacent). Cyclical harmonic encoding maps calendar dates onto continuous sine and cosine waves:
+
+$$\sin\left(\frac{2\pi k \cdot \text{DayOfYear}}{365.25}\right), \quad \cos\left(\frac{2\pi k \cdot \text{DayOfYear}}{365.25}\right)$$
+
+Paired with linear elapsed time (`t_days`), weekly harmonics, and weekend indicators, two ML models compete against statistical smoothing:
+- **Ridge Fourier Seasonal Regression**: Regularized linear model capturing global growth trends plus smooth multi-harmonic seasonality without extrapolative collapse.
+- **Gradient Boosting Regressor**: Ensemble decision tree model capturing non-linear interactions between calendar regimes and demand levels.
+
+---
+
+## 4. Chronological Backtesting & Forecast Accuracy Evaluation
+
+### 4.1 Why Random Train-Test Splits Corrupt Time Series
+Randomly shuffling time-series rows leaks future observations into the training set, producing artificially low errors that fail catastrophically in production. All models are validated strictly using a **chronological split**: training on the earliest ~85% of historical periods and predicting the most recent unseen ~15% holdout period.
+
+### 4.2 Core Accuracy Metrics
+- **Mean Absolute Error (MAE)** — Average magnitude of error in native material units:
+  $$\text{MAE} = \frac{1}{n} \sum_{i=1}^{n} |y_i - \hat{y}_i|$$
+- **Root Mean Squared Error (RMSE)** — Penalizes large misses more heavily (used as the primary champion ranking criterion):
+  $$\text{RMSE} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2}$$
+- **Mean Absolute Percentage Error (MAPE)** — Scale-independent percentage error evaluated over non-zero actual demand periods:
+  $$\text{MAPE} = \frac{100\%}{n} \sum_{i=1}^{n} \left| \frac{y_i - \hat{y}_i}{y_i} \right|$$
+
+### 4.3 Prediction Intervals & Forward Procurement Sizing
+The winning champion model is retrained on 100% of cleaned historical data to forecast the future horizon with a 95% confidence band ($\hat{y} \pm 1.96 \cdot \text{RMSE}_{\text{holdout}}$). Forecasted material demand is translated directly into purchasing action:
+
+$$\text{Effective Supply} = (\text{Stock on Hand} - \text{Reserved Qty}) + \text{Pending Inbound POs}$$
+$$\text{Projected Shortage} = \max\Big(0,\; (\text{Forecasted Demand} \times 1.12) - \text{Effective Supply}\Big)$$
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Over-optimistic backtest scores that fail live** | Applying random K-fold or random train/test split to time-series records | Strictly split chronologically so models predict unseen future periods only |
+| **Tree models failing to extrapolate strong growth** | Decision trees predict constant leaf averages outside training feature ranges | Benchmark tree ensembles alongside Ridge Fourier regression and Holt-Winters smoothing |
+| **Artificial drop at the end of weekly/monthly charts** | Including an incomplete current week or month in resampled totals | Drop incomplete trailing partial periods before fitting trend models |
+| **Infinite MAPE errors** | Dividing by zero on intermittent items with zero-demand periods | Mask zero-actual intervals before calculating MAPE or use WAPE |
+| **LLM hallucinating altered forecast quantities** | Asking the language model to compute totals or forecast series directly | Compute all numerical projections in Python/ML and constrain Qwen3 strictly to interpreting verified metrics |
+
+---
+
+## 6. Important Limitations
+
+- Univariate historical models cannot anticipate sudden external business shocks (e.g., signing a major new customer contract or planned plant shutdowns) without exogenous regressor features (open sales backlog, promotional schedules).
+- Tree-based models like Gradient Boosting struggle to extrapolate linear trends far beyond the maximum observed historical value, making hybrid or linear-trend models safer for long-horizon growth series.
+- Confidence intervals derived from constant holdout RMSE assume homoscedastic error variance; longer forecast horizons in practice exhibit widening uncertainty cones.
+
+---
+
+## 7. Key Concepts Learned
+
+- End-to-end distinction between reactive historical inventory reporting and forward-looking predictive demand forecasting.
+- Time-series hygiene: calendar reindexing, linear gap imputation, IQR outlier winsorization, and partial-period trimming.
+- Additive decomposition separating structural growth trends from recurring calendar seasonality and random noise.
+- Comparing statistical smoothing (Holt-Winters) against feature-engineered Machine Learning (Fourier Ridge Regression and Gradient Boosting) and a Seasonal Naive baseline.
+- Chronological holdout backtesting and evaluating models rigorously with MAE, RMSE, and safe MAPE.
+- Translating statistical demand projections and 95% confidence bands into actionable procurement budgets and lead-time-adjusted order release dates.
+- Enforcing strict AI governance: numerical models forecast, while local LLMs explain and advise.

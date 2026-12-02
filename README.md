@@ -90,6 +90,7 @@ Each project focuses on solving a practical problem while understanding the conc
 | Day 63 | Build a Local AI-Powered Multi-Agent Procurement Automation System | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Plotly, Pydantic, Multi-Agent Orchestration, State Blackboard, Inventory Auditing, Lot Sizing, Multi-Criteria Supplier Benchmarking (MCDA), Cost Optimization, Human-in-the-Loop Governance |
 | Day 64 | Build a Local AI-Powered Purchase Order to ERP Processing Agent | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, Plotly, Pydantic, Unstructured Document Extraction, Master Data Matching, Fuzzy Alias Resolution, Business Rule Validation, Automated Stock Reservation, Human-in-the-Loop SO Creation |
 | Day 65 | Build a Local AI-Powered Inventory Intelligence Agent | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Plotly, OpenPyXL, Pydantic, SKU Velocity, ABC-FSN Classification, 30-Day Demand Forecasting, Dynamic Reorder Point, Stockout Horizon Detection, Dead Stock & Working Capital Audit |
+| Day 66 | Build a Local AI-Powered Demand Forecasting System | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Statsmodels, Plotly, OpenPyXL, Pydantic, 24-Month Time-Series Forecasting, Trend & Seasonality Decomposition, Holt-Winters, Gradient Boosting, Chronological Backtesting (MAE/RMSE/MAPE), Procurement Planning |
 
 ---
 
@@ -296,3 +297,7 @@ Build an autonomous local AI-powered document-to-ERP processing agent using Pyth
 
 # 🚀 Day 65 — Local AI-Powered Inventory Intelligence Agent 📊🧠📦
 Build an autonomous local AI-powered Inventory Intelligence Agent using Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Plotly, and OpenPyXL that analyzes 90-day material consumption movements, forecasts 30-day SKU demand via linear trend regression, classifies items across ABC value and FSN velocity tiers, calculates Days of Supply against supplier lead times, computes dynamic statistical Reorder Points, flags dead stock and working capital traps, answers natural language inventory queries, and exports multi-sheet Excel intelligence reports.
+
+
+# 🚀 Day 66 — Local AI-Powered Demand Forecasting System 📈🧠🏭
+Build an autonomous local AI-powered Demand Forecasting System using Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Statsmodels, Plotly, and OpenPyXL that ingests 24 months of ERP production consumption data (or custom CSV uploads), cleans missing intervals and IQR anomaly spikes, decomposes trend and seasonality, benchmarks four statistical and machine learning models (Seasonal Naive, Holt-Winters Exponential Smoothing, Ridge Fourier Seasonal ML, Gradient Boosting ML) using chronological time-based holdout validation (MAE, RMSE, MAPE), forecasts 30-to-180 day material requirements with 95% confidence bands, sizes forward procurement plans, and delivers grounded Qwen3 explanations alongside CSV and multi-sheet Excel exports.
