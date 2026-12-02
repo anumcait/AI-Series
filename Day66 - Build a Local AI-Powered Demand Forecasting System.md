@@ -955,6 +955,14 @@ with tab_ai:
 - Decision-tree ensembles like Gradient Boosting cannot extrapolate linear growth far beyond maximum training levels, making linear/Fourier and statistical smoothing models safer for trending demand.
 - Prediction intervals derived from static holdout RMSE do not widen dynamically with forecast horizon; advanced uncertainty quantification requires quantile regression or bootstrapped state-space simulations.
 
-## Outcome
+## Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/80eb0dc6-1264-4326-a43e-a2bdfd184d35" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/883fdf1e-8ef6-4ddd-a9a6-26590441dab8" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/fd04be09-f90e-464d-9f4e-393da1498e2c" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/cbc1c992-3ac5-465b-be9c-c20ca4e4f01a" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/0c235858-5f96-42f7-974c-411381570392" />
 
-Successfully designed, implemented, and backtested a Local AI-Powered Demand Forecasting System that cleans 24 months of raw ERP consumption data, decomposes trend and seasonality, benchmarks statistical and machine learning models on unseen chronological periods using MAE, RMSE, and MAPE, predicts 90-day material requirements with confidence intervals, derives actionable procurement schedules, and pairs deterministic forecasts with grounded local Qwen3 explanations.
+
+
+
+
