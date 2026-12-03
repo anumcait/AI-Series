@@ -23259,3 +23259,170 @@ $$\text{Projected Shortage} = \max\Big(0,\; (\text{Forecasted Demand} \times 1.1
 - Chronological holdout backtesting and evaluating models rigorously with MAE, RMSE, and safe MAPE.
 - Translating statistical demand projections and 95% confidence bands into actionable procurement budgets and lead-time-adjusted order release dates.
 - Enforcing strict AI governance: numerical models forecast, while local LLMs explain and advise.
+
+
+---
+
+# Day 67 — Local AI-Powered Predictive Maintenance Assistant
+
+## 1. System Architecture & Industrial Reliability Pipeline
+
+Unplanned shop-floor equipment breakdowns are among the costliest operational failures in manufacturing, triggering cascading line stoppages, scrapped workpieces, emergency spare-parts freight, and missed customer deliveries. Traditional maintenance operates either reactively (repairing machines after catastrophic failure) or strictly preventively (servicing equipment on fixed calendar intervals regardless of actual mechanical wear). A Predictive Maintenance Assistant shifts plant reliability engineering to condition-based, data-driven intervention by combining deterministic OEM threshold rules, unsupervised anomaly detection, supervised failure-risk classification, historical breakdown auditing, and grounded LLM diagnostic reasoning.
+
+```
+         [Industrial Equipment Sensors: Temp, Vibration, Pressure, RPM, Hours]
+                                          │
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │   Sensor Ingestion & Telemetry Preprocessing │
+                   │   - Timestamp Ordering & Gap Interpolation   │
+                   │   - OEM Operating Limit Benchmarking         │
+                   └──────────────────────┬───────────────────────┘
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │    Dual-Layer Machine Learning Diagnostics   │
+                   │  Layer 1: IsolationForest (Anomaly Detection)│
+                   │  Layer 2: Supervised Classifier (Failure %)  │
+                   └──────────────────────┬───────────────────────┘
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │   Health Scoring, RUL Proxy & History Audit  │
+                   │   - Composite Machine Health Score (0-100)   │
+                   │   - Past Breakdowns & PM Interval Overrun    │
+                   └──────────────────────┬───────────────────────┘
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │     Local Qwen3 Reliability Assistant        │
+                   │   - Grounded Root-Cause Interpretation       │
+                   │   - 4-Step Mechanical Inspection Checklist   │
+                   └──────────────────────┬───────────────────────┘
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │  Human-in-the-Loop (HITL) Work Order Gate    │
+                   │   - Engineer Approves & Schedules PM Order   │
+                   └──────────────────────────────────────────────┘
+```
+
+A foundational industrial AI guardrail is strictly enforced: **an unusual sensor spike does not automatically imply imminent mechanical breakdown.** Unsupervised anomaly detection flags suspicious conditions, supervised ML trained on labeled breakdown data estimates actual failure probability, and the local LLM (Qwen3) strictly explains verified telemetry rather than fabricating probabilities.
+
+---
+
+## 2. Core Reliability Paradigms & Technical Distinctions
+
+### 2.1 Maintenance Strategy Evolution
+| Paradigm | Trigger Mechanism | Operational Trade-Off |
+| :--- | :--- | :--- |
+| **Reactive (Run-to-Failure)** | Machine stops or breaks catastrophically | Zero upfront planning, extreme unplanned downtime and collateral mechanical damage |
+| **Preventive (Calendar / Fixed Hours)** | Fixed schedule (e.g., overhaul every 1,500 hours) | Reduces surprises, but wastes maintenance labor replacing healthy components early |
+| **Condition-Based Monitoring (CBM)** | Static OEM sensor alarm limits (e.g., Temp $> 85^\circ\text{C}$) | Catches late-stage redlines, misses subtle multi-sensor interactions before thresholds breach |
+| **Predictive Maintenance (PdM)** | ML degradation modeling + multivariate anomaly detection | Maximizes component life while scheduling repairs cleanly ahead of breakdown |
+
+### 2.2 Condition Monitoring vs. Anomaly Detection vs. Failure Prediction
+- **Condition Monitoring**: Deterministic comparison of single sensor streams against OEM engineering limits (such as ISO 10816 RMS vibration limits: warning at $5.0\text{ mm/s}$, critical at $7.0\text{ mm/s}$; thermal critical at $85^\circ\text{C}$; hydraulic low pressure critical at $105\text{ bar}$).
+- **Unsupervised Anomaly Detection (`IsolationForest`)**: Trained on each asset's healthy baseline window, Isolation Forest isolates multivariate combinations that deviate from normal physics—even before any individual gauge hits a hard redline.
+- **Supervised Failure Risk Prediction (`GradientBoostingClassifier` / `XGBClassifier`)**: Trained on historical labeled breakdown signatures (`is_failure` $\in \{0, 1\}$), estimating calibrated failure probability ($P_{\text{fail}} \in [0\%, 100\%]$) and evaluated on stratified holdout splits using Precision, Recall, F1 Score, and ROC-AUC.
+
+### 2.3 Failure-Risk Probability vs. Remaining Useful Life (RUL)
+- **Failure-Risk Probability**: A binary classification output quantifying how closely current multi-sensor readings resemble historical pre-breakdown states.
+- **Remaining Useful Life (RUL)**: A continuous survival/regression estimate predicting remaining operating hours before functional failure. True RUL regression requires complete run-to-failure degradation trajectories across many identical units; when full run-to-failure datasets are sparse, plants use a conservative **RUL proxy** derived from smoothed failure probability, degradation slope, and PM interval headroom.
+
+---
+
+## 3. Composite Health Scoring & Spike Suppression Logic
+
+### 3.1 Separating Transient Spikes from Sustained Degradation
+Industrial sensors routinely experience brief 1-hour spikes caused by electrical interference, heavy start-up loads, or momentary coolant cavitation. Triggering emergency shutdowns on single-point readings causes costly alarm fatigue. The scoring engine mitigates false positives by averaging supervised failure probabilities over a trailing 6-hour rolling window:
+
+$$P_{\text{sustained}} = \frac{1}{6} \sum_{t=T-5}^{T} P_{\text{fail}}(t)$$
+
+### 3.2 Composite Machine Health Index
+Each piece of shop-floor equipment is assigned a normalized health score ($0\text{–}100$) incorporating sustained ML failure risk, 24-hour anomaly density, and preventive maintenance interval overrun:
+
+$$\text{PM Overrun Penalty} = \max\left(0,\; \frac{\text{Operating Hours} - \text{PM Interval}}{\text{PM Interval}}\right) \times 20$$
+
+$$\text{Health Score} = \text{clip}\Big(100 - 0.78 \cdot P_{\text{sustained}} - \min(18, 1.1 \cdot N_{\text{anom,24h}}) - \text{PM Overrun Penalty},\; 5,\; 100\Big)$$
+
+---
+
+## 4. Industrial Database Architecture & HITL Work Orders
+
+### 4.1 Normalized Equipment & Telemetry Tables
+```sql
+CREATE TABLE equipment (
+    machine_id VARCHAR(30) PRIMARY KEY,
+    machine_name VARCHAR(120) NOT NULL,
+    machine_type VARCHAR(50) NOT NULL,
+    plant_zone VARCHAR(50) NOT NULL,
+    install_year INT NOT NULL,
+    last_pm_date DATE NOT NULL,
+    pm_interval_hours INT NOT NULL,
+    criticality VARCHAR(20) NOT NULL
+);
+
+CREATE TABLE sensor_telemetry (
+    reading_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    machine_id VARCHAR(30) NOT NULL,
+    timestamp TIMESTAMP NOT NULL,
+    temperature_c REAL NOT NULL,
+    vibration_mms REAL NOT NULL,
+    pressure_bar REAL NOT NULL,
+    spindle_rpm REAL NOT NULL,
+    operating_hours REAL NOT NULL
+);
+
+CREATE TABLE maintenance_history (
+    log_id VARCHAR(30) PRIMARY KEY,
+    machine_id VARCHAR(30) NOT NULL,
+    event_date DATE NOT NULL,
+    event_type VARCHAR(30) NOT NULL,
+    failure_mode VARCHAR(80) NOT NULL,
+    downtime_hours REAL NOT NULL,
+    cost_usd DECIMAL(10,2) NOT NULL,
+    technician_notes TEXT NOT NULL
+);
+
+CREATE TABLE maintenance_work_orders (
+    wo_number VARCHAR(30) PRIMARY KEY,
+    machine_id VARCHAR(30) NOT NULL,
+    priority VARCHAR(20) NOT NULL,
+    failure_prob_pct REAL NOT NULL,
+    recommended_action TEXT NOT NULL,
+    status VARCHAR(30) NOT NULL,
+    created_at TIMESTAMP NOT NULL,
+    approved_by VARCHAR(60)
+);
+```
+
+### 4.2 Human-in-the-Loop (HITL) Maintenance Governance
+Autonomous software must never shut down active industrial machinery or issue unverified maintenance work orders. The assistant synthesizes verified sensor evidence and inspection steps, while certified plant reliability engineers review diagnostics and explicitly authorize scheduling work orders into `maintenance_work_orders`.
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Alarm fatigue from brief electrical spikes** | Triggering critical shutdown alerts on single anomalous sensor timestamps | Smooth supervised failure probability over a trailing multi-hour window (6h rolling average) |
+| **Confusing anomaly flags with breakdown risk** | Treating unsupervised IsolationForest `-1` outputs as guaranteed failures | Pair IsolationForest anomaly detection with a supervised classifier trained on verified breakdown records |
+| **Ignoring class imbalance in failure models** | Optimizing raw accuracy on datasets where 95%+ of readings are healthy | Evaluate models using Precision, Recall, F1 Score, and ROC-AUC on stratified holdout splits |
+| **LLM inventing mechanical failure probabilities** | Prompting an LLM with raw sensor tables to "guess failure percentage" | Compute exact probabilities in Scikit-learn/XGBoost and inject verified outputs into Qwen3 for explanation only |
+| **Sensor dropout crashing inference pipeline** | Missing NaN readings from offline PLC/IIoT gateways | Coerce numeric streams and apply time-ordered interpolation before ML inference |
+
+---
+
+## 6. Important Limitations
+
+- Remaining Useful Life (RUL) is estimated via a rule-informed proxy rather than a dedicated survival regression model; precise RUL prediction requires extensive run-to-failure datasets (such as NASA C-MAPSS turbofan benchmarks) modeled via Weibull survival analysis or LSTM/Temporal Convolutional Networks.
+- High-frequency mechanical bearing defects (inner-race or ball-pass frequencies) require kilohertz accelerometer FFT spectral analysis rather than hourly RMS summary averages.
+- Live factory deployment requires industrial protocol ingestion adapters (OPC-UA, MQTT, or Modbus TCP) streaming telemetry into a time-series database such as TimescaleDB/PostgreSQL.
+
+---
+
+## 7. Key Concepts Learned
+
+- Operational transition from reactive and fixed-interval preventive maintenance to condition-based and predictive maintenance.
+- Architectural separation between OEM condition monitoring, unsupervised anomaly detection (`IsolationForest`), and supervised failure-risk classification (`GradientBoostingClassifier` / `XGBoost`).
+- Why transient sensor abnormalities do not automatically indicate imminent equipment breakdown.
+- Evaluating imbalanced industrial failure models rigorously with Precision, Recall, F1 Score, ROC-AUC, and sensor feature importances.
+- Conceptual distinction between binary failure-risk probability and continuous Remaining Useful Life (RUL) modeling.
+- Enforcing Human-in-the-Loop (HITL) engineering authorization before scheduling maintenance work orders and equipment downtime.
