@@ -23426,3 +23426,169 @@ Autonomous software must never shut down active industrial machinery or issue un
 - Evaluating imbalanced industrial failure models rigorously with Precision, Recall, F1 Score, ROC-AUC, and sensor feature importances.
 - Conceptual distinction between binary failure-risk probability and continuous Remaining Useful Life (RUL) modeling.
 - Enforcing Human-in-the-Loop (HITL) engineering authorization before scheduling maintenance work orders and equipment downtime.
+
+
+---
+
+# Day 68 — Local AI-Powered Product Recommendation Engine
+
+## 1. System Architecture & Hybrid Recommendation Pipeline
+
+Modern e-commerce storefronts and B2B ERP sales teams lose substantial cross-sell and upsell revenue when product catalogs rely purely on manual lookup or static best-seller lists. A Hybrid Product Recommendation Engine analyzes customer transaction histories, item metadata, peer purchasing behaviors, and basket co-occurrences to surface high-intent recommendations—while enforcing real-time warehouse availability guardrails so sales representatives never pitch out-of-stock SKUs.
+
+```
+          [ERP / E-Commerce Data: Customers, Products, Multi-Item Orders]
+                                         │
+                                         ▼
+                  ┌─────────────────────────────────────────────┐
+                  │   Feature Engineering & Interaction Matrix  │
+                  │   - Log1p-Scaled User-Item Purchase Matrix  │
+                  │   - TF-IDF Product Attribute Vectors        │
+                  └──────────────────────┬──────────────────────┘
+                                         │
+         ┌───────────────┬───────────────┼───────────────┬───────────────┐
+         ▼               ▼               ▼               ▼               │
+  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐        │
+  │Collaborative│ │Content-Based│ │Market Basket│ │  Segment    │        │
+  │  Filtering  │ │   TF-IDF    │ │  Lift (MBA) │ │ Popularity  │        │
+  │ (User Sim)  │ │(Cosine Sim) │ │(Co-Purchase)│ │(Cold-Start) │        │
+  └──────┬──────┘ └──────┬──────┘ └──────┬──────┘ └──────┬──────┘        │
+         └───────────────┴───────────────┴───────────────┘               │
+                                         ▼                               │
+                  ┌─────────────────────────────────────────────┐        │
+                  │  Min-Max Normalization & Hybrid Ranker      │        │
+                  │  + Real-Time Inventory Availability Filter  │        │
+                  └──────────────────────┬──────────────────────┘        │
+                                         ▼                               │
+                  ┌─────────────────────────────────────────────┐        │
+                  │   Grounded Qwen3 Sales Explanation Engine   │        │
+                  │   + Offline Leave-Last-Order-Out Backtest   │        │
+                  └─────────────────────────────────────────────┘        │
+```
+
+---
+
+## 2. Core Recommendation Algorithms & Mathematical Formulations
+
+### 2.1 Log-Scaled Collaborative Filtering (User-User Cosine Similarity)
+Raw order quantities in B2B ERP systems suffer from extreme skew (e.g., ordering 500 consumable fasteners vs. 2 high-value servo motors). Applying logarithmic damping stabilizes interaction weights:
+
+$$R_{u, i} = \ln(1 + \text{Quantity}_{u, i})$$
+
+Customer behavioral similarity between target account $u$ and peer account $v$ is computed via Cosine Similarity:
+
+$$\text{sim}(u, v) = \frac{\mathbf{r}_u \cdot \mathbf{r}_v}{\|\mathbf{r}_u\| \, \|\mathbf{r}_v\|}$$
+
+Predicted collaborative affinity for an unpurchased item $i$ aggregates similarity-weighted peer demand:
+
+$$\hat{S}_{\text{CF}}(u, i) = \sum_{v \neq u} \text{sim}(u, v) \cdot R_{v, i}$$
+
+### 2.2 Content-Based Filtering (TF-IDF Cosine Similarity)
+Each product is represented as a TF-IDF document combining `category`, `sub_category`, `brand`, and descriptive `attributes`. Product-to-product similarity is measured via cosine similarity $M_{j, i} = \cos(\mathbf{v}_j, \mathbf{v}_i)$. A customer's content affinity for candidate item $i$ is the purchase-weighted average similarity against items already bought:
+
+$$\hat{S}_{\text{CB}}(u, i) = \frac{\sum_{j} R_{u, j} \cdot M_{j, i}}{\sum_{j} R_{u, j}}$$
+
+### 2.3 Frequently Bought Together — Market Basket Analysis (Support, Confidence, Lift)
+Association mining inspects multi-item order baskets sharing the same `order_id`:
+
+$$\text{Support}(A, B) = \frac{\text{Orders containing both } A \text{ and } B}{\text{Total Orders}}$$
+
+$$\text{Confidence}(A \to B) = \frac{\text{Support}(A, B)}{\text{Support}(A)}$$
+
+$$\text{Lift}(A \to B) = \frac{\text{Confidence}(A \to B)}{\text{Support}(B)}$$
+
+- **Lift $> 1.0$** proves positive cross-sell synergy beyond baseline popularity.
+- **Lift $= 1.0$** indicates statistical independence.
+- **Lift $< 1.0$** indicates substitute products rarely bought together.
+
+### 2.4 Hybrid Blending, Cold-Start Resolution & Inventory Guardrail
+Each component vector is normalized to $[0, 1]$ via min-max scaling and blended using configurable stakeholder weights:
+
+$$S_{\text{hybrid}}(u, i) = w_{\text{cf}} \tilde{S}_{\text{CF}} + w_{\text{cb}} \tilde{S}_{\text{CB}} + w_{\text{mba}} \tilde{S}_{\text{MBA}} + w_{\text{pop}} \tilde{S}_{\text{Pop}}$$
+
+- **Cold-Start Handling**: Accounts with zero historical orders automatically route to **Segment Popularity** ranking, guaranteeing relevant Day-1 recommendations.
+- **Inventory Availability Guardrail**: Before returning Top-K picks, candidate SKUs are checked against live unreserved ERP inventory ($\text{Stock on Hand} - \text{Reserved Qty} > 0$), filtering out unavailable items and logging exclusions transparently.
+
+---
+
+## 3. Offline Recommendation Evaluation (Top-K Metrics)
+
+A recommendation system cannot be judged by intuition alone. The engine runs a **Chronological Leave-Last-Order-Out Backtest**, hiding each multi-order customer's most recent order as unseen ground truth and measuring four standard metrics at cutoff $K$:
+
+- **Precision@K**: Fraction of the $K$ recommended items that the customer actually purchased:
+  $$\text{Precision@K} = \frac{|\text{Recommended}_{@K} \cap \text{Actual}|}{K}$$
+- **Recall@K**: Fraction of the customer's actual newly purchased items captured inside the Top-$K$:
+  $$\text{Recall@K} = \frac{|\text{Recommended}_{@K} \cap \text{Actual}|}{|\text{Actual}|}$$
+- **Hit Rate@K (%)**: Percentage of evaluated accounts receiving at least one relevant hit in their Top-$K$ list.
+- **Catalog Coverage (%)**: Share of the total product catalog surfaced across recommendations, ensuring the engine avoids recommending only the same 2–3 bestsellers to everyone.
+
+---
+
+## 4. Relational Schema & Grounded AI Sales Explanations
+
+### 4.1 Normalized ERP & E-Commerce Tables
+```sql
+CREATE TABLE customers (
+    customer_id VARCHAR(30) PRIMARY KEY,
+    customer_name VARCHAR(120) NOT NULL,
+    segment VARCHAR(50) NOT NULL,
+    channel VARCHAR(30) NOT NULL,
+    region VARCHAR(40) NOT NULL
+);
+
+CREATE TABLE products (
+    sku VARCHAR(30) PRIMARY KEY,
+    product_name VARCHAR(120) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    sub_category VARCHAR(50) NOT NULL,
+    brand VARCHAR(50) NOT NULL,
+    attributes TEXT NOT NULL,
+    unit_price DECIMAL(10,2) NOT NULL,
+    stock_on_hand INT NOT NULL,
+    reserved_qty INT NOT NULL
+);
+
+CREATE TABLE order_transactions (
+    tx_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id VARCHAR(30) NOT NULL,
+    customer_id VARCHAR(30) NOT NULL,
+    sku VARCHAR(30) NOT NULL,
+    quantity INT NOT NULL,
+    order_date DATE NOT NULL
+);
+```
+
+### 4.2 Grounded Qwen3 Explainability
+All numerical scores, peer cosine similarities, Lift values, and stock balances are computed deterministically in Python/Scikit-learn. Local Qwen3 consumes this structured telemetry solely to explain the **primary recommendation driver** and generate tailored B2B sales cross-sell pitches without fabricating metrics.
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Empty recommendations for brand-new accounts** | Pure Collaborative & Content Filtering require prior user interactions | Detect zero-history accounts and automatically fall back to Segment Popularity |
+| **Recommending out-of-stock SKUs to buyers** | Ranking solely on historical affinity without checking live warehouse balances | Apply an inventory availability filter requiring `stock_on_hand - reserved_qty > 0` |
+| **High-volume low-cost items dominating similarity** | Using raw purchase quantities in user-item cosine similarity | Apply `np.log1p(quantity)` scaling to compress bulk-order skew |
+| **Popularity bias in Market Basket rules** | Ranking pairs solely by Confidence (which favors universal bestsellers) | Rank and score cross-sell bundles using **Lift** alongside Confidence |
+| **Data leakage during offline evaluation** | Including a customer's held-out order inside training matrices | Split chronologically per customer (Leave-Last-Order-Out) and rebuild all similarity matrices exclusively on training orders |
+
+---
+
+## 6. Important Limitations
+
+- Memory-based user-user cosine similarity scales quadratically with customer count; enterprise catalogs with millions of users require matrix factorization (Truncated SVD / Alternating Least Squares) or approximate nearest-neighbor indexes (FAISS / pgvector).
+- Pairwise Market Basket mining evaluates 2-item combinations ($A \to B$); multi-item bundle rules ($\{A, B\} \to C$) require full Apriori or FP-Growth mining.
+- Offline Leave-Last-Order-Out backtests measure historical relevance rather than causal incremental lift; production deployment requires online A/B testing tracking conversion rate and average order value (AOV).
+
+---
+
+## 7. Key Concepts Learned
+
+- Architectural synergy of Hybrid Recommendation Systems blending Collaborative Filtering, Content-Based TF-IDF, Market Basket Analysis, and Segment Popularity.
+- Log-scaled interaction matrices and cosine similarity for behavioral and attribute-based retrieval.
+- Association rule mining metrics: Support, Confidence, and Lift for genuine cross-sell discovery.
+- Solving the Cold-Start Problem cleanly via segment-level fallbacks.
+- Enforcing real-time ERP inventory availability guardrails (`unreserved_stock > 0`) at recommendation rank time.
+- Rigorous offline Top-K recommendation evaluation using Leave-Last-Order-Out Precision@K, Recall@K, Hit Rate@K, and Catalog Coverage.
+- Pairing deterministic ranking engines with grounded local LLM explanations for transparent B2B and e-commerce sales adoption.

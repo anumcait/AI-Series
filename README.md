@@ -92,6 +92,7 @@ Each project focuses on solving a practical problem while understanding the conc
 | Day 65 | Build a Local AI-Powered Inventory Intelligence Agent | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Plotly, OpenPyXL, Pydantic, SKU Velocity, ABC-FSN Classification, 30-Day Demand Forecasting, Dynamic Reorder Point, Stockout Horizon Detection, Dead Stock & Working Capital Audit |
 | Day 66 | Build a Local AI-Powered Demand Forecasting System | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Statsmodels, Plotly, OpenPyXL, Pydantic, 24-Month Time-Series Forecasting, Trend & Seasonality Decomposition, Holt-Winters, Gradient Boosting, Chronological Backtesting (MAE/RMSE/MAPE), Procurement Planning |
 | Day 67 | Build a Local AI-Powered Predictive Maintenance Assistant | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Plotly, OpenPyXL, Pydantic, Condition Monitoring, IsolationForest Anomaly Detection, Supervised Failure Risk ML, Remaining Useful Life (RUL), Maintenance History Analysis, HITL Work Orders |
+| Day 68 | Build a Local AI-Powered Product Recommendation Engine | Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Plotly, OpenPyXL, Pydantic, Hybrid Recommendation System, Collaborative Filtering, Content-Based TF-IDF, Cosine Similarity, Market Basket Analysis (Lift), Cold-Start Resolution, Inventory-Aware Ranking, Precision@K Evaluation |
 
 ---
 
@@ -306,3 +307,7 @@ Build an autonomous local AI-powered Demand Forecasting System using Python, Str
 
 # 🚀 Day 67 — Local AI-Powered Predictive Maintenance Assistant 🔧🏭🤖
 Build an autonomous local AI-powered Predictive Maintenance Assistant using Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Plotly, and OpenPyXL that monitors industrial equipment sensor streams (temperature, RMS vibration, hydraulic pressure, spindle RPM, operating hours), separates transient sensor anomalies via IsolationForest from verified breakdown risks predicted by supervised Gradient Boosting / XGBoost classifiers, audits historical breakdown logs, estimates Remaining Useful Life (RUL) proxies, generates grounded Qwen3 diagnostic checklists, and stages Human-in-the-Loop (HITL) preventive maintenance work orders with Excel reporting.
+
+
+# 🚀 Day 68 — Local AI-Powered Product Recommendation Engine 🛍️🧠📦
+Build an autonomous local AI-powered Product Recommendation Engine using Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Plotly, and OpenPyXL that powers e-commerce and B2B ERP sales cross-selling by fusing user-user Collaborative Filtering, TF-IDF Content-Based Filtering, Market Basket Association Rules (Support, Confidence, Lift), and Segment Popularity cold-start fallbacks, enforces real-time unreserved inventory availability guardrails, benchmarks strategies with offline Leave-Last-Order-Out Top-K evaluation (Precision@K, Recall@K, Hit Rate@K, Coverage), and delivers grounded Qwen3 sales explanations with multi-sheet Excel reporting.
