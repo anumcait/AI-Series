@@ -873,6 +873,11 @@ with tab_wo:
 - High-frequency mechanical bearing defects (inner-race, outer-race, ball-pass frequencies) require kilohertz accelerometer FFT spectral analysis rather than hourly RMS aggregates.
 - Live factory deployment requires IIoT protocol connectors (OPC-UA, MQTT, Modbus TCP) streaming into TimescaleDB/PostgreSQL.
 
-## Outcome
+## Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/3c390803-51ed-4ab8-bc9a-5e2bf9b3e4cf" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/63911dbb-6294-4b73-9542-771f696ec1c0" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/38b312f1-c17f-4393-8dba-12699935b077" />
 
-Successfully engineered, verified, and documented a Local AI-Powered Predictive Maintenance Assistant that fuses OEM condition monitoring, unsupervised IsolationForest anomaly detection, supervised failure-risk prediction, maintenance history auditing, grounded Qwen3 reliability diagnostics, Human-in-the-Loop work-order scheduling, and multi-sheet Excel reporting.
+
+
+
