@@ -908,6 +908,13 @@ with tab_data:
 - Pairwise Market Basket mining evaluates 2-item combinations ($A \to B$); multi-item bundle mining ($\{A, B\} \to C$) requires Apriori or FP-Growth.
 - Offline Leave-Last-Order-Out backtesting estimates historical accuracy; production deployment requires online A/B testing measuring conversion lift and Average Order Value (AOV).
 
-## Outcome
+## Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/3f6ed3d3-78da-4448-a346-a5fdf129f437" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/a5c7029f-05c4-4dea-95d6-fb52cb03d9a2" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/e0aeccbc-3192-4b45-8a42-9aa0c2c432ce" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/4750ae62-c9ea-43cd-b5c0-394a1d19796e" />
 
-Successfully designed, implemented, and evaluated a Local AI-Powered Hybrid Product Recommendation Engine that unifies Collaborative Filtering, Content-Based TF-IDF similarity, Market Basket Lift mining, Cold-Start Segment Popularity, real-time unreserved inventory filtering, offline Top-K backtesting, grounded Qwen3 sales explanations, and multi-sheet Excel reporting.
+
+
+
+
