@@ -1,0 +1,9 @@
+streamlit
+pandas
+numpy
+networkx
+scikit-learn
+plotly
+requests
+pydantic
+openpyxl

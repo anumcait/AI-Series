@@ -23592,3 +23592,138 @@ All numerical scores, peer cosine similarities, Lift values, and stock balances 
 - Enforcing real-time ERP inventory availability guardrails (`unreserved_stock > 0`) at recommendation rank time.
 - Rigorous offline Top-K recommendation evaluation using Leave-Last-Order-Out Precision@K, Recall@K, Hit Rate@K, and Catalog Coverage.
 - Pairing deterministic ranking engines with grounded local LLM explanations for transparent B2B and e-commerce sales adoption.
+
+
+---
+
+# Day 69 — Local AI-Powered Knowledge Graph & GraphRAG Assistant
+
+## 1. System Architecture & Hybrid GraphRAG Pipeline
+
+Traditional Retrieval-Augmented Generation (Vector RAG) excels at locating isolated paragraphs that share semantic keywords with a query, yet it fails systematically on **multi-hop enterprise reasoning**—questions whose answers require joining facts scattered across five or more operational entities (for example, tracing from a Manufacturing Plant $\to$ Products $\to$ Bill of Materials $\to$ Suppliers $\to$ Purchase Order Delivery Statuses $\to$ Impacted Customers). A Knowledge Graph models these structural connections explicitly as typed nodes and directed edges, while **Hybrid GraphRAG** fuses deterministic multi-hop graph traversal with semantic document retrieval to deliver complete, verifiable enterprise intelligence.
+
+```
+         [Structured ERP Tables]                [Unstructured Memos & Audits]
+         (Plants, BOM, POs, CRM)                 (Delay Notices, SLA Clauses)
+                    │                                         │
+                    ▼                                         ▼
+      ┌───────────────────────────┐             ┌───────────────────────────┐
+      │ Entity & Edge Extraction  │             │  TF-IDF / Dense Embedding │
+      │ Directed Property Graph   │             │       Vector Index        │
+      └─────────────┬─────────────┘             └─────────────┬─────────────┘
+                    │                                         │
+                    ▼                                         ▼
+      ┌───────────────────────────┐             ┌───────────────────────────┐
+      │   Multi-Hop Traversal     │             │  Semantic Vector Search   │
+      │ (BFS / Neo4j Cypher Path) │             │  (Top-K Cosine Documents) │
+      └─────────────┬─────────────┘             └─────────────┬─────────────┘
+                    └────────────────────┬────────────────────┘
+                                         ▼
+                          ┌─────────────────────────────┐
+                          │   Verified Hybrid Context   │
+                          │ (Triples + Citations [DOC]) │
+                          └──────────────┬──────────────┘
+                                         ▼
+                          ┌─────────────────────────────┐
+                          │    Local Qwen3 Synthesis    │
+                          │ (Explains Evidence Strictly)│
+                          └─────────────────────────────┘
+```
+
+---
+
+## 2. Core Conceptual Distinctions
+
+### 2.1 Traditional Vector RAG vs. Hybrid GraphRAG
+| Dimension | Traditional Vector RAG | Hybrid GraphRAG |
+| :--- | :--- | :--- |
+| **Underlying Representation** | Flat collection of embedded text chunks | Directed Property Graph (Entities + Typed Edges) + Embedded Documents |
+| **Retrieval Mechanism** | Nearest-neighbor cosine similarity in vector space | Seed Entity Linking $\to$ Multi-Hop Graph Traversal + Semantic Vector Search |
+| **Multi-Hop Reasoning** | Weak — misses connections when entities live in separate tables or memos | Strong — traverses arbitrary $k$-hop chains deterministically |
+| **Explainability & Auditability** | Returns opaque text snippets | Returns exact relational paths, PO records, Cypher queries, and `[DOC-ID]` citations |
+
+### 2.2 Entities, Relationships & Property Graphs
+A **Labeled Property Graph** consists of:
+- **Entities (Nodes)** carrying a typed label and structured attributes: e.g., `(:Plant {plant_id: 'PLANT-HYD', city: 'Hyderabad'})`, `(:PurchaseOrder {po_id: 'PO-HYD-801', delivery_status: 'DELAYED', delay_days: 9})`.
+- **Directed Relationships (Edges)** expressing exact business semantics:
+  - `(Product) -[:MANUFACTURED_AT]-> (Plant)`
+  - `(Product) -[:USES_MATERIAL {qty_per_unit}]-> (Material)`
+  - `(Supplier) -[:SUPPLIES]-> (Material)`
+  - `(Supplier) -[:ISSUED_PO {status, delay_days}]-> (PurchaseOrder)`
+  - `(Customer) -[:PURCHASED {contract_value}]-> (Product)`
+
+### 2.3 Knowledge Graphs vs. Relational Databases
+Relational databases enforce strict tabular schemas optimized for transactional integrity (ACID writes) and fixed foreign-key joins. Knowledge Graphs store relationships as **first-class pointers (index-free adjacency)**, making variable-depth multi-hop traversals, impact propagation queries, and heterogeneous linking between ERP rows and unstructured documents fast, expressive, and natural to query via Cypher.
+
+---
+
+## 3. Multi-Hop Traversal & Neo4j Cypher Formulation
+
+### 3.1 Single-Hop vs. Multi-Hop Enterprise Queries
+- **Single-Hop**: *"Which products are manufactured at the Hyderabad plant?"* (`Plant ◄─ MANUFACTURED_AT ─ Product`).
+- **Multi-Hop (4–5 Hops)**: *"Which suppliers provide materials used in products manufactured by the Hyderabad plant, which of those suppliers have delayed deliveries, and which downstream customers face SLA risk?"*
+
+### 3.2 Equivalent Neo4j Cypher Multi-Hop Pattern
+```cypher
+MATCH (p:Plant {city: 'Hyderabad'})
+      <-[:MANUFACTURED_AT]-(prod:Product)
+      -[:USES_MATERIAL]->(m:Material)
+      <-[:SUPPLIES]-(s:Supplier)
+      -[:ISSUED_PO]->(po:PurchaseOrder)
+OPTIONAL MATCH (c:Customer)-[:PURCHASED]->(prod)
+RETURN p.plant_name AS Plant,
+       prod.product_name AS Product,
+       m.material_name AS Material,
+       s.supplier_name AS Supplier,
+       po.po_id AS PO,
+       po.delivery_status AS Status,
+       po.delay_days AS DelayDays,
+       c.customer_name AS ImpactedCustomer
+ORDER BY po.delay_days DESC;
+```
+
+### 3.3 Grounding & Anti-Hallucination Governance
+A strict architectural boundary prevents fabricated supply chain relationships:
+1. Every node and edge in the Knowledge Graph is constructed directly from verified ERP relational records carrying explicit `source` table provenance.
+2. Graph traversal extracts deterministic chains and exact delivery delay numbers before invoking the language model.
+3. Local Qwen3 receives strictly the verified multi-hop paths and top-K vector document chunks, explaining causal links and citing `[DOC-ID]` and `PO` identifiers without inventing unverified connections.
+
+---
+
+## 4. Interactive Visualization & Evidence Verification
+
+To make complex multi-hop reasoning transparent to operations leaders:
+- **Spring-Layout Subgraph Highlighting**: `networkx.spring_layout` projects all entities onto a 2D plane rendered in Plotly; edges belonging to the active query's multi-hop evidence subgraph are highlighted in crimson while unrelated links are dimmed.
+- **Side-by-Side RAG Audit**: Displays raw Top-K vector search chunks alongside the full structured multi-hop supply chains so reviewers immediately inspect what graph traversal adds over flat document similarity.
+- **Excel Evidence Export**: Packages multi-hop supply chains, validated graph triples, and vector-retrieved memos into a 3-sheet OpenPyXL workbook for audit compliance.
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Hallucinated links between unrelated entities** | Relying solely on LLM extraction without schema validation | Ground core ERP entities and edges in deterministic database tables and tag every edge with its source table |
+| **Unbounded subgraph explosion on high-degree nodes** | Running unrestricted BFS across densely connected enterprise graphs | Enforce explicit hop cutoffs (`max_hops` = 2–4) and structured relationship pattern filters |
+| **Entity linking misses natural language phrasing** | Matching user queries strictly by exact primary key (`PLANT-HYD`) | Match across entity IDs, canonical names, city metadata, and filtered descriptive tokens |
+| **Vector RAG missing structured BOM dependencies** | Expecting unstructured PDF memos to repeat full relational Bill of Materials tables | Combine graph traversal for structural joins with vector search for qualitative root-cause explanations |
+| **Missing graph database runtime locally** | Attempting hard connections to an uninstalled Neo4j server | Maintain a clean in-memory NetworkX Property Graph engine with identical Cypher query generation and optional Neo4j driver hooks |
+
+---
+
+## 6. Important Limitations
+
+- In-memory NetworkX graphs suit prototypes and medium-sized departmental subgraphs; enterprise-wide graphs containing tens of millions of entities and transactions require native graph databases (Neo4j, Amazon Neptune, or TigerGraph).
+- Entity linking currently uses lexical token matching over graph node metadata; ambiguous free-text queries in large enterprises benefit from dense bi-encoder entity disambiguation or LLM-assisted Cypher generation with schema validation.
+- Document retrieval uses TF-IDF cosine similarity for zero-dependency offline speed; dense sentence embeddings (Sentence Transformers + ChromaDB/pgvector) capture deeper paraphrased semantic similarity.
+
+---
+
+## 7. Key Concepts Learned
+
+- Fundamental architectural differences between Traditional Vector RAG and Hybrid GraphRAG.
+- Modeling complex ERP business domains as Labeled Property Graphs with typed entities and directed relationships.
+- Executing deterministic single-hop and multi-hop graph traversals and expressing multi-hop queries in Neo4j Cypher.
+- Combining structured graph traversal with unstructured semantic vector retrieval to answer root-cause and impact-propagation questions.
+- Visualizing active multi-hop evidence subgraphs interactively with NetworkX and Plotly.
+- Enforcing strict source grounding and citation discipline so local LLMs explain verified graph evidence without inventing connections.

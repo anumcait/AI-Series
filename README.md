@@ -311,3 +311,7 @@ Build an autonomous local AI-powered Predictive Maintenance Assistant using Pyth
 
 # 🚀 Day 68 — Local AI-Powered Product Recommendation Engine 🛍️🧠📦
 Build an autonomous local AI-powered Product Recommendation Engine using Python, Streamlit, Ollama, Qwen3, SQLite3, Pandas, NumPy, Scikit-learn, Plotly, and OpenPyXL that powers e-commerce and B2B ERP sales cross-selling by fusing user-user Collaborative Filtering, TF-IDF Content-Based Filtering, Market Basket Association Rules (Support, Confidence, Lift), and Segment Popularity cold-start fallbacks, enforces real-time unreserved inventory availability guardrails, benchmarks strategies with offline Leave-Last-Order-Out Top-K evaluation (Precision@K, Recall@K, Hit Rate@K, Coverage), and delivers grounded Qwen3 sales explanations with multi-sheet Excel reporting.
+
+
+# 🚀 Day 69 — Local AI-Powered Knowledge Graph & GraphRAG Assistant 🕸️🧠🏭
+Build an autonomous local AI-powered Knowledge Graph and Hybrid GraphRAG Assistant using Python, Streamlit, Ollama, Qwen3, NetworkX, Neo4j Cypher, SQLite3, Scikit-learn TF-IDF Vector Search, Plotly, and OpenPyXL that models multi-entity ERP relationships (Plants, Products, Materials, Suppliers, Purchase Orders, Customers) as a validated directed property graph, executes multi-hop graph traversal paired with semantic document retrieval, visualizes active evidence subgraphs interactively, exposes side-by-side Traditional Vector RAG vs. Hybrid GraphRAG comparisons, generates equivalent Neo4j Cypher queries, and delivers grounded source-cited Qwen3 answers.
