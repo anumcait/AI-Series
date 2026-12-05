@@ -804,6 +804,15 @@ with tab_data:
 - Lexical entity linking works cleanly for canonical ERP names; ambiguous enterprise phrasing benefits from dense bi-encoder entity linking or schema-validated LLM Cypher generation.
 - Document search uses TF-IDF cosine similarity for zero-dependency offline execution; dense neural embeddings (Sentence Transformers + ChromaDB) further improve paraphrase recall.
 
-## Outcome
+## Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/4ed9cf07-dac9-4b05-8e9a-5bb12fdcec40" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/762e6697-9bc6-499d-bd42-b29907b44cb6" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/73471528-72c5-409d-b47f-c94fdeeef8a8" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/9373cba8-cef8-4d57-b535-77cd21c5c98a" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/a78f1c4b-11c0-4e37-9023-26b706687a02" />
 
-Successfully designed, implemented, and verified a Local AI-Powered Knowledge Graph & Hybrid GraphRAG Assistant that bridges structured ERP entity relationships with unstructured business documents, solves multi-hop supply-chain questions transparently with Neo4j Cypher equivalents, visualizes active evidence paths interactively, and grounds local Qwen3 responses strictly on verified evidence.
+
+
+
+
+
