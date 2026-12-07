@@ -779,6 +779,21 @@ with tab_admin:
 - Scanned image-only PDFs require an OCR preprocessing step (e.g., Tesseract or Qwen3-VL) before text chunking.
 - Production deployments should integrate corporate SSO / Identity Providers (Azure AD / Okta / LDAP) to map real security group tokens dynamically instead of a sidebar role switcher.
 
-## Outcome
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/2d451472-2a52-4af5-a85b-e0fbd5cce42c" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/93f62500-476b-4c2f-8365-2aaa7a58ea51" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/1ccf4ecd-e087-464d-a0d2-91a4899b4650" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/c5890983-ebfc-45c2-b028-b003bd7c438e" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/4ca3a3a3-a184-438c-a4d5-67f02ae91a5f" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/90dce3d7-a62b-4dec-9032-efdd842da029" />
 
-Successfully designed, implemented, and verified a Local AI-Powered Enterprise Knowledge Management Assistant that unifies multi-format company documentation into a version-controlled, RBAC-governed conversational knowledge platform with page-level citations, stale SOP alerts, long-document summarization, abstention guardrails, and an administrative knowledge-gap monitor.
+
+
+
+
+
+
+
+
+
+
