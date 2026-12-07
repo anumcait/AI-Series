@@ -23727,3 +23727,142 @@ To make complex multi-hop reasoning transparent to operations leaders:
 - Combining structured graph traversal with unstructured semantic vector retrieval to answer root-cause and impact-propagation questions.
 - Visualizing active multi-hop evidence subgraphs interactively with NetworkX and Plotly.
 - Enforcing strict source grounding and citation discipline so local LLMs explain verified graph evidence without inventing connections.
+
+
+---
+
+# Day 70 — Local AI-Powered Enterprise Knowledge Management Assistant
+
+## 1. System Architecture & Governed Knowledge Platform
+
+Enterprise institutional knowledge typically fragments across shared drives, PDF Standard Operating Procedures (SOPs), Word HR policies, Excel approval matrices, and legacy manuals. Simply storing files in folders constitutes **Document Management**; transforming those files into a searchable, permission-governed, citation-backed conversational system constitutes **Enterprise Knowledge Management**.
+
+```
+       [Multi-Format Sources: PDF / DOCX / XLSX / TXT / SOPs / HR Policies]
+                                        │
+                                        ▼
+                ┌──────────────────────────────────────────────┐
+                │   Ingestion, Text Extraction & Versioning    │
+                │   - Parse Pages & Sliding Character Chunks   │
+                │   - Auto-Supersede Older Document Versions   │
+                └───────────────────────┬──────────────────────┘
+                                        ▼
+                ┌──────────────────────────────────────────────┐
+                │    Indexed Knowledge Store + Metadata DB     │
+                │  (doc_id, version, dept, access_level, page) │
+                └───────────────────────┬──────────────────────┘
+                                        ▼
+                ┌──────────────────────────────────────────────┐
+                │   PRE-RETRIEVAL RBAC AUTHORIZATION FILTER    │
+                │  Filter Chunks by Role Clearance & ACTIVE    │
+                └───────────────────────┬──────────────────────┘
+                                        ▼
+                ┌──────────────────────────────────────────────┐
+                │  Conversational Semantic Retrieval & Gate    │
+                │  - Follow-Up Context Enrichment              │
+                │  - Similarity Abstention Threshold Check     │
+                └───────────────────────┬──────────────────────┘
+                          ┌─────────────┴─────────────┐
+                          ▼                           ▼
+               [Score >= Threshold]        [Score < Threshold]
+               Grounded Qwen3 Answer       Explicit Abstention +
+               with [Doc, Version, Page]   Knowledge Gap Audit Log
+```
+
+---
+
+## 2. Core Architectural Distinctions
+
+### 2.1 Document Management vs. Knowledge Management
+- **Document Management**: Focuses on file storage, folder hierarchies, upload permissions, and raw filename search. Employees still spend significant time opening 40-page PDFs to locate a single approval threshold.
+- **Knowledge Management**: Extracts granular, page-referenced knowledge units (chunks), maintains lifecycle governance (Active vs. Outdated vs. Superseded versions), answers direct operational questions in seconds, and tracks unanswered employee questions as **Knowledge Gaps**.
+
+### 2.2 Authentication vs. Document-Level Authorization (RBAC)
+- **Authentication** verifies *who* the employee is (identity login / JWT / SSO session).
+- **Authorization** governs *which specific documents* that identity is permitted to retrieve.
+- **Pre-Retrieval Filtering Security Principle**: Authorization must be enforced **before** vector similarity search (`WHERE access_level IN (...) AND status IN ('ACTIVE', 'OUTDATED')`). Post-retrieval prompt instructions asking an LLM to "ignore confidential chunks" are vulnerable to prompt injection and data leakage. Pre-retrieval filtering guarantees confidential policies (e.g., `CONFIDENTIAL_EXEC` compensation or M&A documents) physically never enter the retrieval pool or LLM context window for standard employees.
+
+### 2.3 Keyword Search vs. Semantic / Conversational Retrieval
+- **Keyword Search**: Fails on phrasing mismatches (e.g., querying *"buy spare parts approval"* when the SOP uses *"Purchase Requisition Sign-Off Matrix"*).
+- **Conversational Semantic Retrieval**: Vectorizes unigram + bigram representations (`ngram_range=(1, 2)`) and resolves multi-turn follow-up queries containing pronouns (*"What about above $25,000?"*) by combining the prior user turn with the follow-up query prior to scoring.
+
+---
+
+## 3. Document Versioning, Chunking & Abstention Guardrails
+
+### 3.1 Page-Aware Chunking & Automatic Version Superseding
+Documents are segmented along explicit page boundaries (`[PAGE N]`) and overlapping sliding windows (550 characters, 80-character overlap) so every retrieved excerpt carries an auditable `doc_id`, `version`, and `page_num`. When an administrator uploads `v4.0` of an existing `doc_id`, the ingestion pipeline atomically marks prior active versions (`v3.0`) as `SUPERSEDED` in both `documents` and `doc_chunks`, preventing obsolete approval thresholds from polluting employee answers while preserving full historical auditability.
+
+### 3.2 Grounded Abstention & Knowledge Gap Detection
+An enterprise assistant must never fabricate company policies when documentation is absent or restricted. Every query passes through a quantitative relevance gate:
+
+$$\text{Abstain} \iff \max_{c \in \mathcal{C}_{\text{auth}}} \text{cos\_sim}(\mathbf{q}, \mathbf{c}) < \tau_{\text{abstain}}$$
+
+When abstention triggers ($\tau_{\text{abstain}} = 0.13$):
+1. The assistant clearly notifies the employee that no authorized documents contain verified information on the topic.
+2. The query is automatically recorded in `qa_audit_logs` with status `GAP_ABSTAINED`, enabling Knowledge Administrators to spot missing SOPs and prioritize new documentation.
+
+---
+
+## 4. Relational Metadata Schema & Lifecycle Governance
+
+```sql
+CREATE TABLE documents (
+    doc_key VARCHAR(60) PRIMARY KEY,
+    doc_id VARCHAR(40) NOT NULL,
+    title VARCHAR(180) NOT NULL,
+    department VARCHAR(50) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    version VARCHAR(20) NOT NULL,
+    access_level VARCHAR(40) NOT NULL,
+    status VARCHAR(25) NOT NULL,
+    effective_date DATE NOT NULL,
+    review_due_date DATE NOT NULL,
+    file_format VARCHAR(20) NOT NULL,
+    full_text TEXT NOT NULL
+);
+
+CREATE TABLE qa_audit_logs (
+    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TIMESTAMP NOT NULL,
+    user_role VARCHAR(80) NOT NULL,
+    question TEXT NOT NULL,
+    top_score REAL NOT NULL,
+    cited_docs TEXT NOT NULL,
+    answered_status VARCHAR(30) NOT NULL,
+    feedback VARCHAR(20) DEFAULT 'NONE'
+);
+```
+
+Lifecycle governance flags documents whose `review_due_date` has elapsed (`status = 'OUTDATED'`), injecting an inline warning banner whenever an employee's answer cites an overdue technical manual.
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Confidential policy leakage across departments** | Retrieving all chunks first and relying on system prompts to redact secrets | Enforce **Pre-Retrieval RBAC** filtering in SQL/vector metadata before similarity scoring |
+| **Conflicting answers from old and new SOPs** | Leaving previous versions indexed as `ACTIVE` after uploading revisions | Atomically transition prior `doc_id` versions to `SUPERSEDED` upon new version ingestion |
+| **Hallucinated HR or finance rules on missing topics** | Always passing Top-K low-scoring chunks to the LLM | Apply a strict similarity abstention threshold ($\tau$) and log abstentions as Knowledge Gaps |
+| **Broken follow-up questions in multi-turn chat** | Embedding short follow-ups ("What if it exceeds $25k?") in isolation | Concatenate prior user context when follow-ups are brief or contain anaphoric pronouns |
+| **Silent reliance on expired safety manuals** | Treating expired SOPs identically to current policies | Track `review_due_date`, flag `OUTDATED` status in Admin Governance, and warn employees inline |
+
+---
+
+## 6. Important Limitations
+
+- Lexical n-gram TF-IDF vectorization delivers fast zero-dependency offline retrieval, but dense neural embeddings (Sentence Transformers stored in ChromaDB or pgvector) provide stronger recall for heavy paraphrasing and synonym-rich technical manuals.
+- Scanned image-only PDFs without embedded text layers require an OCR preprocessing stage (PaddleOCR / Tesseract) before chunking.
+- Enterprise production deployments should replace local role selectors with cryptographically signed JWT / OIDC identity tokens integrated with Active Directory or Okta groups.
+
+---
+
+## 7. Key Concepts Learned
+
+- Strategic transition from passive file-based Document Management to active, governed Enterprise Knowledge Management.
+- Security separation between user Authentication and Pre-Retrieval Document-Level Authorization (RBAC).
+- Multi-format document ingestion (PDF, DOCX, XLSX, TXT), page-aware sliding-window chunking, and automatic version superseding.
+- Multi-turn conversational follow-up query enrichment for natural enterprise dialogue.
+- Quantitative abstention guardrails preventing AI hallucination on undocumented or restricted topics while capturing Knowledge Gaps.
+- Lifecycle governance tracking outdated SOPs, employee helpfulness feedback, and long-document executive summarization.
