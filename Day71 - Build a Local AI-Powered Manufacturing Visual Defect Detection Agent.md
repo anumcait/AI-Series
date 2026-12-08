@@ -963,6 +963,23 @@ with tab_history:
 - Classical OpenCV morphological/HSV cues excel under controlled inspection fixtures, whereas variable shop-floor backgrounds, glossy reflections, and complex cast geometries require a supervised deep-learning detector (`YOLOv8` / `YOLOv11-Seg`) trained on properly labelled component images.
 - `Qwen3-VL` assists quality engineers with root-cause descriptions and structured reports, but must never replace a validated inspection model or certified human quality approval on production parts.
 
-## Outcome
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/ff04b6ef-097b-4b6d-bfc5-62a1ca385a4a" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/f6a29c4c-5f52-4c43-8f72-aad67d496a63" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/b352e422-c51b-4816-84ab-41cc4e9781e2" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/4d472c5a-c7cd-45aa-b92b-3084e1536610" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/b8f2a87a-6a2b-4a62-bc4f-09c390c755fb" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/535be264-aa5e-4d33-aedd-88e8d348df5f" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/90fc708c-d3eb-41a8-9ae9-c9707a8f2dd7" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/2af2d487-ba3b-41e7-9aab-a31ef5beafc3" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/b607e30c-03d0-4058-88ac-736af4aeaaab" />
 
-Successfully designed, implemented, and verified a Local AI-Powered Manufacturing Visual Defect Detection Agent that combines deterministic OpenCV bounding-box localization, pixel-level defect segmentation, Golden-Master comparison, configurable severity/disposition rules, local `Qwen3-VL` multimodal root-cause analysis, Human QC Inspector sign-off, and exportable Excel inspection certificates.
+
+
+
+
+
+
+
+
+
