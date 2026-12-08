@@ -23866,3 +23866,141 @@ Lifecycle governance flags documents whose `review_due_date` has elapsed (`statu
 - Multi-turn conversational follow-up query enrichment for natural enterprise dialogue.
 - Quantitative abstention guardrails preventing AI hallucination on undocumented or restricted topics while capturing Knowledge Gaps.
 - Lifecycle governance tracking outdated SOPs, employee helpfulness feedback, and long-document executive summarization.
+
+
+---
+
+# 🏭 Day 71 — Manufacturing Visual Defect Detection Agent (Computer Vision & Multimodal AI)
+
+## 1. Core Concept & Industrial Motivation
+
+Manual visual quality inspection of machined steel plates, hardened injection mould bases, and CNC hydraulic flanges suffers from operator fatigue, inconsistent lighting interpretation, and subjective defect sizing. Automated optical inspection (AOI) combines deterministic **Computer Vision (CV)** with **Vision-Language Models (VLMs)** so factories can localize surface defects—scratches, stress cracks, dents, rust/corrosion, missing bores, and machining chatter—in milliseconds while generating structured quality engineering reports for human sign-off.
+
+### Five Fundamental Vision AI Distinctions
+
+| Concept Pair | Left Concept | Right Concept | Manufacturing Quality Implication |
+| :--- | :--- | :--- | :--- |
+| **Image Classification vs. Object Detection** | Assigns a single label to the whole part (`PASS` / `REJECT`) | Locates *every* defect with coordinates `[x1, y1, x2, y2]` and class label | Detection shows *where* the crack or missing bolt hole sits on a mould plate |
+| **Defect Detection vs. Defect Segmentation** | Draws a rectangular axis-aligned box around a defect | Labels every individual defective pixel (`binary mask`) | Enables exact surface-area tolerances (`mm²` or `px²`) |
+| **Bounding Boxes vs. Pixel-Level Segmentation** | `bbox_area = w × h` (overestimates thin diagonal flaws) | `pixel_mask_area = contourArea(cnt)` (exact damaged steel) | A diagonal scratch with `17,100 px²` bounding box may damage only `902 px²` (`5.3%` fill ratio) |
+| **Computer Vision vs. Vision-Language Models (VLMs)** | Deterministic OpenCV / YOLO math measuring pixels, contours, and color spectra | Multimodal LLMs (`Qwen3-VL`) interpreting images + telemetry into root-cause narratives | CV performs repeatable metrology; VLMs explain findings—VLMs never replace validated vision detectors |
+| **Model Confidence vs. Inspection Accuracy** | Internal score emitted by the model (`0.96` confidence) | Ground-truth precision/recall verified by certified Human QC Inspectors | High confidence on a lighting reflection is still a **False Reject (Overkill)**; calibration audits are mandatory |
+
+---
+
+## 2. End-to-End Multimodal Inspection Architecture
+
+```text
+Manufactured Component Image (+ Optional Golden Master Reference)
+                         │
+                         ▼
+         Image Preprocessing & Alignment
+     (Aspect-Ratio Resize, Grayscale, Gaussian Blur)
+                         │
+                         ▼
+       Multi-Cue Computer Vision Inspection Engine
+   ┌─────────────────────┴──────────────────────┐
+   │ Reference-Assisted Mode                    │ Single-Image Mode
+   │ • absdiff(Golden, Inspected)               │ • CLAHE Contrast Norm
+   │ • HSV + (R-B) Rust Oxidation Mask          │ • Local Background Residual
+   └─────────────────────┬──────────────────────┘
+                         ▼
+   Morphological Cleaning (Close 11x11, Open 3x3)
+                         │
+                         ▼
+    Contour Extraction → Bounding Boxes & Pixel Masks
+                         │
+                         ▼
+      Physics-Grounded Multi-Cue Defect Classifier
+   (HSV Rust, Brightness Delta, Rotation-Invariant AR, Solidity)
+                         │
+                         ▼
+   Configurable Quality Rules & Disposition Engine
+       (CRITICAL / MAJOR / MINOR → PASS / HOLD_MRB / REJECT)
+                         │
+                         ▼
+     Local Ollama Qwen3-VL Multimodal Root-Cause Report
+       (Base64 Annotated Image + Structured CV JSON)
+                         │
+                         ▼
+     Human Quality Inspector Sign-Off & SQLite3 / Excel Audit
+```
+
+---
+
+## 3. Physics-Grounded Defect Geometry & Classification Logic
+
+Each segmented contour $c$ is characterized by rotation-invariant geometry derived from `cv2.minAreaRect(c)` and its convex hull:
+
+$$\text{Aspect Ratio} = \frac{\max(r_w, r_h)}{\max(\min(r_w, r_h), 1)}, \quad \text{Solidity} = \frac{\text{Area}(c)}{\text{Area}(\text{ConvexHull}(c))}, \quad \text{Mask-to-BBox Ratio} = \frac{\text{Area}(c)}{w \times h}$$
+
+- **Rust & Corrosion (`RUST_CORROSION`)**: Identified when $\ge 30\%$ of contour pixels fall within oxidized HSV hue (`[3, 25]`), saturation (`>= 55`), and warm red-minus-blue channel dominance (`R - B >= 32`).
+- **Missing Feature (`MISSING_FEATURE`)**: Detected in Golden-Master comparison when a dark machined bore/fastener in the reference image appears as bright raw steel in the inspected part ($\Delta I = \bar{I}_{\text{insp}} - \bar{I}_{\text{ref}} > 45$) with compact circular solidity ($\ge 0.75$).
+- **Stress Crack (`CRACK`)**: Characterized by dark fracture contrast, elongated geometry, and low jagged/branching solidity ($\text{Solidity} < 0.60$ with $\text{AR} \ge 2.0$, or $\text{Solidity} < 0.68$ with $\text{AR} \ge 2.8$).
+- **Surface Scratch (`SCRATCH`)**: High rotation-invariant aspect ratio ($\text{AR} \ge 3.0$) representing linear score marks regardless of orientation.
+- **Impact Dent (`DENT`)**: High convex solidity ($\ge 0.80$), compact aspect ratio ($< 2.0$), and localized shadow depth drop.
+- **Machining Defect (`MACHINING_DEFECT`)**: Irregular multi-pit chatter marks, tool drag burrs, or localized surface roughness.
+
+---
+
+## 4. Quality Disposition Rules & Audit Schema
+
+Configurable tolerance rules separate **Detection** from **Plant Quality Disposition**:
+- Any `CRITICAL` defect (`CRACK`, `MISSING_FEATURE`) or $\ge 2$ `MAJOR` defects → **`REJECT`**.
+- Exactly $1$ `MAJOR` defect or `MINOR` defects exceeding `max_allowed_minor` → **`HOLD_MRB`** (Material Review Board).
+- Zero violations → **`PASS`**.
+
+```sql
+CREATE TABLE inspections (
+    inspection_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TIMESTAMP NOT NULL,
+    part_code VARCHAR(80) NOT NULL,
+    batch_id VARCHAR(50) NOT NULL,
+    inspection_mode VARCHAR(40) NOT NULL,
+    defect_count INT NOT NULL,
+    critical_count INT NOT NULL,
+    major_count INT NOT NULL,
+    minor_count INT NOT NULL,
+    total_defect_px INT NOT NULL,
+    defect_surface_pct REAL NOT NULL,
+    avg_confidence REAL NOT NULL,
+    ai_disposition VARCHAR(20) NOT NULL,
+    defect_types TEXT NOT NULL,
+    human_qc_status VARCHAR(30) DEFAULT 'PENDING_REVIEW',
+    human_qc_notes TEXT DEFAULT '',
+    defects_json TEXT NOT NULL
+);
+```
+
+Tracking `avg_confidence` alongside `human_qc_status` (`CONFIRMED_ACCURATE`, `FALSE_POSITIVE_OVERRIDE_PASS`, `ESCALATE_ENGINEERING_MRB`) measures the real-world **Confidence-to-Accuracy Calibration Gap** and false-reject overkill rate.
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **False rejects on designed bolt holes in single-image mode** | Local background subtraction treats machined counterbores as dark circular dents | Use **Golden-Master Reference Comparison** or a custom-trained **YOLO** model labelled on plant parts |
+| **Fragmented crack detections across part edges** | Small morphological closing kernels leave gaps where cracks cross dark features | Apply calibrated elliptical morphological closing (`11x11`) to unify continuous fractures |
+| **Thin diagonal scratches misjudged as massive defects** | Evaluating tolerance thresholds using rectangular Bounding Box area (`w × h`) | Measure exact **Pixel-Level Segmentation Area** (`cv2.contourArea`) and inspect `mask_to_bbox_ratio` |
+| **Over-reliance on VLM text descriptions for Pass/Fail** | Vision-Language Models can hallucinate or miss sub-millimeter tolerances | Keep deterministic CV / trained YOLO models as the metrology engine and use `Qwen3-VL` strictly for explanation |
+| **Uncalibrated confidence scores hiding overkill** | Assuming `95%` model confidence equals `95%` shop-floor accuracy | Require **Human QC Inspector Sign-Off** and audit confirmed accuracy vs. mean confidence over time |
+
+---
+
+## 6. Important Limitations
+
+- Golden-Master reference comparison assumes consistent camera framing, scale, and diffuse industrial lighting; unaligned shop-floor handheld photos require homography / ORB feature alignment before pixel subtraction.
+- Classical OpenCV morphological and HSV rules excel on controlled backgrounds and golden-reference setups, whereas complex textured castings or variable camera angles require fine-tuned deep-learning detectors (**YOLOv8 / YOLOv11-Seg** trained on properly labelled plant datasets).
+- Local Vision-Language Models (`Qwen3-VL`) assist with root-cause hypotheses and reporting, but must never replace certified optical metrology or human quality approval on safety-critical components.
+
+---
+
+## 7. Key Concepts Learned
+
+- Architectural distinction between Image Classification, Object Detection (Bounding Boxes), and Pixel-Level Segmentation.
+- Quantitative gap between axis-aligned Bounding Box area and exact Pixel-Segmented defect area on linear flaws.
+- Reference-assisted Golden-Master inspection versus reference-free single-image surface residual detection.
+- Physics-grounded defect classification combining HSV oxidation spectra, brightness deltas, rotation-invariant aspect ratios, and convex solidity.
+- Role separation between deterministic Computer Vision metrology and Vision-Language Model (`Qwen3-VL`) engineering explanations.
+- Quality governance linking configurable tolerance rules, confidence-vs-accuracy calibration, SQLite3 audit logs, Excel QC reports, and Human Inspector Sign-Off.
