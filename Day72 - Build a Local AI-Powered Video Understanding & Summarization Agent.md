@@ -980,6 +980,19 @@ with tab_export:
 - Local CPU `Faster-Whisper` (`int8`) works cleanly on narrated videos, whereas noisy shop floors benefit from directional microphones, acoustic denoising, or GPU-accelerated Whisper models.
 - AI-generated timestamped summaries assist rapid review, but every critical safety, maintenance, or compliance event must be verified directly against the original video recording.
 
-## Outcome
+## Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/32685fa4-0f2d-4af1-b850-88b920e6d51c" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/3472d482-69d7-4465-a24a-ea9cc53a7791" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/88f4416e-e819-4e03-87df-e93e21357584" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/386a9f0e-aa97-430d-bebd-adea53b87f77" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/39679329-5f96-4ad0-b74c-a731314ae94c" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/413a6d8b-6b03-4667-8b9d-7078e7be5faf" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/6fee2c5e-fb17-41eb-860b-d27bd99541de" />
 
-Successfully designed, implemented, and verified a Local AI-Powered Video Understanding & Summarization Agent that unites OpenCV interval extraction, HSV histogram + motion scene-cut detection, FFmpeg + Faster-Whisper local speech transcription, `Qwen3-VL` keyframe vision analysis, `Qwen3` temporal chapter summarization, natural-language video timeline search, SQLite3 history logging, and exportable Excel/transcript reports.
+
+
+
+
+
+
+
