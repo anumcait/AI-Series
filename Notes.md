@@ -24004,3 +24004,113 @@ Tracking `avg_confidence` alongside `human_qc_status` (`CONFIRMED_ACCURATE`, `FA
 - Physics-grounded defect classification combining HSV oxidation spectra, brightness deltas, rotation-invariant aspect ratios, and convex solidity.
 - Role separation between deterministic Computer Vision metrology and Vision-Language Model (`Qwen3-VL`) engineering explanations.
 - Quality governance linking configurable tolerance rules, confidence-vs-accuracy calibration, SQLite3 audit logs, Excel QC reports, and Human Inspector Sign-Off.
+
+
+---
+
+# 🎬 Day 72 — Local AI-Powered Video Understanding & Summarization Agent (Multimodal Temporal Intelligence)
+
+## 1. Core Concept & Industrial Motivation
+
+Video recordings across manufacturing lines, equipment demonstrations, training workshops, and security cameras contain far richer operational truth than static screenshots or audio notes alone. Understanding video requires fusing **visual state changes over time** with **spoken operator and supervisor context** into a unified, timestamped timeline so engineers can jump straight to critical process transitions, safety alarms, or tool changes without manually scrubbing hours of footage.
+
+### Five Fundamental Video AI Distinctions
+
+| Concept Pair | Left Concept | Right Concept | Practical Engineering Impact |
+| :--- | :--- | :--- | :--- |
+| **Image Understanding vs. Video Understanding** | Interprets a single static frame (`spindle stopped`) | Tracks causal state transitions across time (`Setup → Roughing → Coolant Drop → E-Stop → Recovery`) | Only temporal continuity reveals *why* a machine stopped and whether it recovered |
+| **Frame Extraction vs. Scene Detection** | Samples frames uniformly every `N` seconds regardless of activity | Computes histogram distance & motion intensity to detect exact visual transitions | Prevents wasting vision tokens on static idle footage while pinpointing process step changes |
+| **Speech Recognition vs. Visual Analysis** | Converts spoken dialogue into timestamped text (`Faster-Whisper`) | Reads physical gauges, safety beacons, PPE posture, and tool states (`Qwen3-VL`) | Audio alone misses silent visual alarms; vision alone misses verbal torque/tolerance callouts |
+| **Audio Transcription vs. Video Summarization** | Produces a verbatim time-coded transcript log | Distills fused visual + audio evidence into chapters, key events, and executive actions | Converts raw logs into decision-ready shift handover or training briefs |
+| **Individual Frame Analysis vs. Temporal Event Understanding** | Captions each frame in isolation without memory | Links `(t-1, t, t+1)` visual observations + speech segments into cause-and-effect episodes | Prevents misinterpreting a single red-beacon frame without knowing the preceding coolant drop and subsequent clearance |
+
+---
+
+## 2. End-to-End Multimodal Video Understanding Architecture
+
+```text
+Uploaded Video (.mp4 / .mov / .avi) or Demo Manufacturing Video
+                             │
+              ┌──────────────┴──────────────┐
+              ▼                             ▼
+      Visual Extraction              Audio Extraction
+  (OpenCV Interval Sampling +      (FFmpeg → 16kHz Mono WAV)
+   HSV Histogram Scene Cuts)                │
+              │                             ▼
+              ▼                    Faster-Whisper ASR
+     Keyframe Vision AI         (Timestamped Speech Logs)
+     (Ollama + Qwen3-VL)                    │
+              └──────────────┬──────────────┘
+                             ▼
+            Temporal Alignment & Multimodal Fusion
+       (Join Visual Keyframes + Speech by [t - Δ, t + Δ])
+                             │
+                             ▼
+            Ollama + Qwen3 Temporal Summarization
+       (Executive Brief + Chapters + Critical Alerts)
+                             │
+                             ▼
+    Natural-Language Video Search + SQLite3 & Excel Reports
+```
+
+---
+
+## 3. Scene-Change Detection & Multimodal Temporal Alignment
+
+Uniform interval extraction captures baseline coverage every $\Delta t$ seconds, while **HSV 2D Histogram Scene Detection** computes the **Bhattacharyya distance** between consecutive sampled frames $H_{t-1}$ and $H_t$:
+
+$$d_B(H_{t-1}, H_t) = \sqrt{1 - \frac{1}{\sqrt{\bar{H}_{t-1}\bar{H}_t N^2}} \sum_i \sqrt{H_{t-1}(i)\, H_t(i)}}$$
+
+- Whenever $d_B(H_{t-1}, H_t) \ge \tau_{\text{scene}}$ (default `0.22`), the engine opens a new **Video Chapter**, caches the transition frame as a **Keyframe**, and forwards only keyframes (plus alert frames) to `Qwen3-VL`—dramatically cutting local GPU/CPU inference time.
+- Every sampled frame at timestamp $t$ aligns with overlapping `Faster-Whisper` speech segments satisfying $\text{end}_s \ge t - 0.5$ and $\text{start}_s \le t + \Delta t$.
+- Semantic search builds a TF-IDF vector index over concatenated `[timestamp + severity + visual_caption + transcript_context]`, enabling instant natural-language queries (e.g., *"coolant pressure dropped emergency stop"*) that return exact `[MM:SS]` verification frames.
+
+---
+
+## 4. Audit Persistence Schema
+
+```sql
+CREATE TABLE video_analyses (
+    analysis_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TIMESTAMP NOT NULL,
+    video_name VARCHAR(150) NOT NULL,
+    duration_sec REAL NOT NULL,
+    sampled_frames INT NOT NULL,
+    scene_changes INT NOT NULL,
+    transcript_segments INT NOT NULL,
+    alert_events INT NOT NULL,
+    executive_summary TEXT NOT NULL
+);
+```
+
+Multi-sheet OpenPyXL exports preserve four structured sheets (`Video_Overview`, `Chapter_Summaries`, `Frame_Timeline`, and `Speech_Transcript`) alongside downloadable `.txt` time-coded transcripts.
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Missed brief safety incidents between intervals** | Large fixed sampling intervals (`interval_sec = 30s`) skip short flashes | Use tighter sampling intervals (`1–2s`) for critical lines or combine motion-triggered extraction with audio alarm keywords |
+| **Browser refuses to play OpenCV-written `.mp4`** | OpenCV `mp4v` codec lacks HTML5 H.264 compatibility in web browsers | Re-encode generated clips via `FFmpeg` (`libx264`, `yuv420p`, `+faststart`) |
+| **Slow vision analysis on long recordings** | Sending every sampled frame to `Qwen3-VL` sequentially | Run `Qwen3-VL` strictly on **Scene-Change Keyframes** and **Alert Frames**, keeping non-transition frames lightweight |
+| **Silent machine videos crashing ASR** | Invoking Whisper unconditionally when a security or CCTV clip has no audio stream | Check FFmpeg exit code and WAV byte size (`>= 1000 bytes`) before invoking `Faster-Whisper` |
+| **Hallucinated timelines from unverified summaries** | Trusting LLM prose without timestamp grounding | Bind every chapter and event to explicit `[MM:SS]` timestamps and verify critical alarms directly in the original video player |
+
+---
+
+## 6. Important Limitations
+
+- Sparse frame sampling does not provide continuous sub-second action recognition; fast mechanical micro-events (e.g., a 100 ms tool shatter) require high-FPS temporal action networks or optical-flow triggers rather than multi-second keyframe snapshots.
+- CPU-based `Faster-Whisper` (`int8`) is accurate for clean technical narration, while loud factory floor noise benefits from directional headsets, noise suppression, or GPU-accelerated Whisper `medium`/`large-v3`.
+- Every critical safety, compliance, or maintenance conclusion extracted by AI must be verified by an engineer scrubbing to the cited `[MM:SS]` timestamp in the source recording.
+
+---
+
+## 7. Key Concepts Learned
+
+- Architectural separation between static image understanding and temporal multimodal video understanding.
+- Dual-track media decomposition: OpenCV visual extraction + HSV Bhattacharyya scene-cut detection paired with FFmpeg + Faster-Whisper speech recognition.
+- Temporal alignment uniting visual keyframes, motion intensity, and timestamped audio transcripts into coherent chapters.
+- Keyframe-selective Vision-Language (`Qwen3-VL`) analysis combined with `Qwen3` temporal summarization for efficient local execution.
+- Natural-language multimodal video timeline search and timestamped audit exports (`.xlsx` & `.txt`).
