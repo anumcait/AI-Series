@@ -1063,6 +1063,21 @@ with tab_search:
 - Spoken relative dates (*"next Tuesday"*, *"before audit"*) require calendar anchoring against the meeting date and human PM sign-off before syncing to Jira, ERP, or enterprise task managers.
 - Speaker attribution, ownership, and formal Minutes of Meeting (MoM) must always be validated by a human facilitator before official distribution.
 
-## Outcome
+## Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/a18d9476-3040-49dd-8edf-2a74812ba5a7" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/0396258d-67bf-4b22-94e3-2da2161c9be4" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/ba3a4368-81ff-4d40-b662-19e839fc5d4f" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/4423ca48-fa78-413a-a4e7-4540004d1609" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/c1bf6eaf-387d-4b62-a423-4ef607814f79" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/eec2f2ea-ffa5-409f-8d3b-a540ffc79171" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/43fede17-9c59-4549-a4b0-4a3fe6235067" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/8cc9e959-ab3f-4214-846e-34d6ea4bb371" />
 
-Successfully designed, implemented, and verified a Local AI-Powered Meeting Intelligence & Action Item Assistant that pairs Faster-Whisper speech recognition and speaker diarization with strict zero-hallucination decision/action extraction, formal MoM generation, persistent human-validated task tracking, cross-meeting semantic search, and multi-format PDF, Word, and Excel reporting.
+
+
+
+
+
+
+
+
