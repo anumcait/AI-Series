@@ -24114,3 +24114,132 @@ Multi-sheet OpenPyXL exports preserve four structured sheets (`Video_Overview`, 
 - Temporal alignment uniting visual keyframes, motion intensity, and timestamped audio transcripts into coherent chapters.
 - Keyframe-selective Vision-Language (`Qwen3-VL`) analysis combined with `Qwen3` temporal summarization for efficient local execution.
 - Natural-language multimodal video timeline search and timestamped audit exports (`.xlsx` & `.txt`).
+
+
+---
+
+# 🎙️ Day 73 — Local AI-Powered Meeting Intelligence & Action Item Assistant (Speech AI & Conversation Structuring)
+
+## 1. Core Concept & Business Motivation
+
+Organizations conduct thousands of hours of project reviews, operations standups, and vendor escalations where critical approvals, risks, and commitments remain trapped inside unstructured audio recordings. A Meeting Intelligence Assistant converts raw speech into **diarized, structured, auditable governance records**—separating finalized decisions from follow-up action items, preserving verbatim transcript evidence, and refusing to fabricate owners or due dates when the conversation leaves them ambiguous.
+
+### Five Fundamental Speech & Conversation AI Distinctions
+
+| Concept Pair | Left Concept | Right Concept | Governance & Accountability Impact |
+| :--- | :--- | :--- | :--- |
+| **Speech-to-Text (STT) vs. Speaker Diarization** | Transcribes *what* words were spoken (`Faster-Whisper`) | Segments *who spoke when* (`SPEAKER_01`, `SPEAKER_02` via `pyannote.audio` / acoustic clustering) | Without diarization, *"I will finalize the contract"* cannot be tied to the speaking team member |
+| **Transcription vs. Conversation Understanding** | Verbatim chronological text dump of all spoken sentences | Semantic structuring into agenda topics, decisions, action items, owners, deadlines, and open questions | Turns 45 minutes of dialogue into an executable operational tracker |
+| **Meeting Summary vs. Meeting Minutes (MoM)** | Concise high-level executive recap (3–5 sentences + key alerts) | Formal auditable record with date, attendees, numbered decisions, ownership matrix, and open issues | Executives read the summary; project governance and ISO audits rely on formal MoM |
+| **Decision Extraction vs. Action-Item Extraction** | Captures *binding choices or approvals* (`Approved $18,500 sensor budget`) | Captures *concrete follow-up deliverables* (`Inspect CNC-04 coolant strainer`) | Confusing decisions with tasks leaves approvals undocumented or bloats task boards |
+| **Identifying Task Owners vs. Inferring Task Ownership** | Records an owner *only* when explicitly named or self-committed (`"Priya, please..."` / `"I will..."`) | Guessing who *probably* owns an unattributed remark (`"Someone needs to update the risk deck"`) | **Zero-invention governance**: unattributed tasks MUST be flagged `UNASSIGNED (Needs Validation)` and missing dates marked `NOT_SPECIFIED` |
+
+---
+
+## 2. End-to-End Meeting Intelligence Pipeline
+
+```text
+Recorded Meeting Audio (.mp3 / .wav / .m4a / .mp4) or Transcript
+                             │
+                             ▼
+             FFmpeg 16kHz Mono WAV Extraction
+                             │
+                             ▼
+               Faster-Whisper Speech-to-Text
+                 (Timestamped Raw Segments)
+                             │
+                             ▼
+             Speaker Diarization & Attribution
+      (Pyannote.audio / Spectral Acoustic Clustering)
+                             │
+                             ▼
+       Conversation Topic Segmentation & Rule Extraction
+   ┌─────────────────────────┼─────────────────────────┐
+   ▼                         ▼                         ▼
+Decisions              Action Items             Pending Questions
+(DEC-01..N)     (Strict Explicit Owner &       (Open / Unresolved)
+                 Deadline Non-Invention)
+   └─────────────────────────┼─────────────────────────┘
+                             │
+                             ▼
+        Ollama + Qwen3 Grounded Executive Summary + MoM
+                             │
+                             ▼
+  Human Validation Tracker (SQLite3) + Cross-Meeting Search + PDF/DOCX/XLSX
+```
+
+---
+
+## 3. Strict Non-Invention Ownership & Deadline Governance
+
+Automated meeting tools frequently erode organizational trust when an LLM hallucinates a convenient name or default deadline (*"assigned to Arjun, due next Friday"*). Enforcing deterministic extraction rules prior to LLM synthesis eliminates silent fabrication:
+
+1. **Indefinite Ownership Block**: Phrases such as *"someone needs to..."*, *"somebody should..."*, or *"we still need to..."* always map to `owner = "UNASSIGNED (Needs Validation)"`.
+2. **Explicit Direct Address / Self-Commitment Only**: Ownership is assigned strictly when a known speaker is addressed directly (`"Priya, please finalize..."`) or commits in first person (`"I will publish..."`) after speaker identity has been verified.
+3. **Explicit Deadline Regex Guard**: Deadlines are captured only when an explicit calendar date, weekday, or marker (`Friday, Dec 18`, `Monday, Dec 21`, `EOD`) appears verbatim in the utterance; otherwise `deadline = "NOT_SPECIFIED"`.
+4. **Validation Flag & Evidence Quote**: Any task lacking an explicit owner or explicit deadline is stamped `validation_status = "NEEDS_VALIDATION"` and paired with its verbatim `[MM:SS] Speaker: "..."` quote for Project Manager sign-off.
+
+---
+
+## 4. Relational Archive & Task Tracking Schema
+
+```sql
+CREATE TABLE meetings (
+    meeting_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    meeting_code VARCHAR(50) UNIQUE NOT NULL,
+    title VARCHAR(180) NOT NULL,
+    meeting_date DATE NOT NULL,
+    duration_min REAL NOT NULL,
+    speaker_count INT NOT NULL,
+    decision_count INT NOT NULL,
+    action_count INT NOT NULL,
+    summary_text TEXT NOT NULL,
+    transcript_text TEXT NOT NULL
+);
+
+CREATE TABLE action_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    meeting_code VARCHAR(50) NOT NULL,
+    action_id VARCHAR(20) NOT NULL,
+    task TEXT NOT NULL,
+    owner VARCHAR(80) NOT NULL,
+    deadline VARCHAR(60) NOT NULL,
+    priority VARCHAR(20) NOT NULL,
+    validation_status VARCHAR(30) NOT NULL,
+    tracking_status VARCHAR(25) NOT NULL DEFAULT 'OPEN',
+    timestamp_str VARCHAR(15) NOT NULL,
+    evidence_quote TEXT NOT NULL
+);
+```
+
+Historical meetings are indexed via TF-IDF cosine similarity across titles, summaries, and full transcripts so teams can query prior decisions (e.g., vendor escalations or plant pilot approvals) in seconds.
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Hallucinated task owners or made-up due dates** | Asking an LLM to fill JSON fields (`owner`, `deadline`) without explicit null/sentinel rules | Enforce `UNASSIGNED (Needs Validation)` and `NOT_SPECIFIED` sentinels paired with verbatim evidence quotes |
+| **Duplicate action items from confirmation replies** | Extracting both the PM's delegation (*"Priya, finalize..."*) and the reply (*"Confirmed, I will finalize..."*) | Filter confirmation acknowledgments and deduplicate normalized task stems |
+| **Anonymous `SPEAKER_01` labels in final MoM** | Acoustic diarization distinguishes voices but cannot know employee names automatically | Provide a human Speaker Verification / Action Owner Validation workflow before exporting official MoM |
+| **Missing PDF library crashing export buttons** | Relying solely on external binary PDF dependencies | Wrap `ReportLab` in an optional import with a zero-dependency pure-Python PDF 1.4 generator fallback alongside `python-docx` and `openpyxl` |
+| **Confusing casual remarks with binding decisions** | Treating every suggestion as an approval | Require explicit agreement markers (`formal decision`, `approved`, `agreed to`, `decided to`) and quote timestamps |
+
+---
+
+## 6. Important Limitations
+
+- Spectral energy/centroid clustering provides lightweight offline speaker separation, whereas overlapping multi-party conference room audio with crosstalk requires neural speaker embeddings (`pyannote.audio` / ECAPA-TDNN) and enrollment voiceprints for high diarization accuracy.
+- Relative spoken deadlines (*"next Tuesday"*, *"end of sprint"*) require calendar anchoring against `meeting_date` and human PM verification before syncing into enterprise tools like Jira, Asana, or ERP task tables.
+- Final Minutes of Meeting (MoM) distributed to customers, executives, or auditors must always undergo human review to confirm speaker attribution, ownership, and commitments.
+
+---
+
+## 7. Key Concepts Learned
+
+- Clear technical distinction between Speech-to-Text (`Faster-Whisper`) and Speaker Diarization (`who spoke when`).
+- Multi-stage conversation structuring separating Agenda Topics, Formal Decisions, Action Items, and Unresolved Questions.
+- Strict non-invention governance preventing AI from fabricating missing owners or deadlines.
+- Difference between executive Meeting Summaries and auditable Minutes of Meeting (MoM).
+- Persistent SQLite3 task-validation workflows, cross-meeting semantic search, and multi-format report generation (PDF, Word `.docx`, and Excel `.xlsx`).

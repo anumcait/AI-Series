@@ -1,0 +1,11 @@
+streamlit
+faster-whisper
+pandas
+numpy
+scikit-learn
+plotly
+requests
+pydantic
+openpyxl
+python-docx
+reportlab
