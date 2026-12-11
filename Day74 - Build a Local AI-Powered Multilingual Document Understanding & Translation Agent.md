@@ -904,6 +904,19 @@ with tab_search:
 - General-purpose local LLMs (`Qwen3`) provide strong translation across major languages, whereas legal contracts or low-resource Indian languages benefit from dedicated neural translators (**IndicTrans2**, **Meta NLLB-200**).
 - Cross-lingual TF-IDF search relies on dual-indexed original + English-bridge text; dense multilingual embeddings (`BGE-M3` / `multilingual-e5`) further strengthen direct cross-script retrieval without requiring an English bridge.
 
-## Outcome
+## Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/51945504-f60e-422c-83e2-9738df9d96cb" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/7523f05a-b2a0-4628-ae40-c08f03ff89b4" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/b17845b9-1963-4b71-bfb1-d0309f8856ac" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/ffd9dc50-914c-4728-9f46-35a7682c00ab" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/36ee8632-d8ce-4469-93d2-ab7b09f0efd2" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/3fec1c81-be06-400d-b709-f15cedce8987" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/55ab8b33-ec76-4166-8891-7e1f0bdebc5c" />
 
-Successfully designed, implemented, and verified a Local AI-Powered Multilingual Document Understanding & Translation Agent that handles digital and scanned documents across Hindi, Telugu, German, and English, flags OCR risk, preserves verbatim originals alongside translations, validates extracted financial schemas arithmetically, enables cross-lingual archive search, and exports structured JSON and multi-sheet Excel reports.
+
+
+
+
+
+
+
