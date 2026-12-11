@@ -1,0 +1,11 @@
+streamlit
+pymupdf
+python-docx
+openpyxl
+pillow
+pandas
+numpy
+scikit-learn
+plotly
+requests
+pydantic

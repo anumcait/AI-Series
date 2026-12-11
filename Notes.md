@@ -24243,3 +24243,127 @@ Historical meetings are indexed via TF-IDF cosine similarity across titles, summ
 - Strict non-invention governance preventing AI from fabricating missing owners or deadlines.
 - Difference between executive Meeting Summaries and auditable Minutes of Meeting (MoM).
 - Persistent SQLite3 task-validation workflows, cross-meeting semantic search, and multi-format report generation (PDF, Word `.docx`, and Excel `.xlsx`).
+
+
+---
+
+# 🌐 Day 74 — Local AI-Powered Multilingual Document Understanding & Translation Agent (Multilingual NLP & Document AI)
+
+## 1. Core Concept & Business Motivation
+
+Global and regional supply chains operate across multiple languages and writing scripts—supplier invoices in Hindi (Devanagari), plant safety SOPs in Telugu, European precision component quotes in German, and ERP master data in English. Automated Multilingual Document Intelligence extracts text from both digital files and scanned images, identifies source languages and mixed-script ratios, translates faithfully while preserving originals side-by-side, validates extracted business fields mathematically, and enables cross-lingual enterprise search.
+
+### Six Fundamental Multilingual Document AI Distinctions
+
+| Concept Pair | Left Concept | Right Concept | Enterprise Reliability Implication |
+| :--- | :--- | :--- | :--- |
+| **OCR vs. Text Extraction** | Optical Character Recognition (`PaddleOCR` / `Qwen3-VL`) reads pixels from scanned PDFs or photos (probabilistic, prone to digit misreads like `8` vs `B`) | Native digital parsing (`PyMuPDF`, `python-docx`, `OpenPyXL`) reads exact stored Unicode characters and table cells | Always record `extraction_method` and set an `ocr_risk_flag` whenever OCR is invoked so finance/QC teams verify critical figures |
+| **Language Detection vs. Translation** | Identifies source script/language (`hi`, `te`, `de`, `en`) and mixed-script composition | Converts meaning into a target language while preserving SKUs, dates, and monetary values | Accurate detection routes documents to the right OCR/translation model and preserves English technical codes inside Indic documents |
+| **Translation vs. Document Understanding** | Renders source sentences into another language | Interprets document intent (`Invoice` vs. `Safety SOP`), validates `Qty × Price = Total`, and answers user questions | A faithful translation alone does not catch an invoice tax miscalculation or extract ERP fields |
+| **Named Entity Extraction (NER) vs. Structured Data Extraction** | Extracts flat untyped/typed mentions (`INV-HI-2026-884`, `INR 542,800`, `20 Nos`) | Binds entities into a typed schema (`LineItem[]`, `subtotal`, `tax_amount`, `grand_total`, `delivery_terms`) with arithmetic assertions | ERP integration requires validated relational rows, not loose entity bags |
+| **Multilingual Embeddings vs. Semantic Search** | Maps texts from different languages into a shared semantic vector space | Retrieves relevant documents regardless of query language (e.g., searching in English to find a Telugu SOP or Hindi invoice) | Dual-indexing original script + English-bridged translations unlocks immediate cross-lingual discovery |
+| **Original Document Content vs. AI-Generated Interpretation** | Immutable verbatim source document text/scan | Translated text, summaries, and extracted JSON fields | Never overwrite the original document; always display Original vs. Translated side-by-side for human auditability |
+
+---
+
+## 2. End-to-End Multilingual Document Processing Architecture
+
+```text
+Uploaded Document (PDF / DOCX / XLSX / PNG / JPG) or Multilingual Sample
+                             │
+                             ▼
+            Document Ingestion & Routing Layer
+      ┌──────────────────────┴──────────────────────┐
+      ▼                                             ▼
+Native Digital Parsers                     OCR / Vision Layer
+(PyMuPDF, python-docx, OpenPyXL)        (PaddleOCR / Qwen3-VL OCR)
+   ocr_risk_flag = False                   ocr_risk_flag = True
+      └──────────────────────┬──────────────────────┘
+                             ▼
+       Unicode Script & Lexical Language Detection
+   (Devanagari / Telugu / Tamil / Kannada / DE / ES / FR / EN)
+                             │
+              ┌──────────────┴──────────────┐
+              ▼                             ▼
+   Ollama Qwen3 Translation      NER + Pydantic Structured Schema
+ (Preserves SKUs, Dates, Prices) (Line Items + Arithmetic Validation)
+              └──────────────┬──────────────┘
+                             ▼
+      Side-by-Side Comparison + Multilingual Q&A (Preferred Lang)
+                             │
+                             ▼
+     SQLite3 Cross-Lingual Archive + JSON & 4-Sheet Excel Export
+```
+
+---
+
+## 3. Unicode Script Detection & Arithmetic Schema Validation
+
+Indian and European industrial documents frequently combine regional prose with Latin/ASCII SKU codes and international numerals (code-switched or mixed-script text). Unicode code-point profiling identifies script ratios deterministically before calling neural models:
+
+- **Devanagari (Hindi)**: `U+0900`–`U+097F`
+- **Telugu**: `U+0C00`–`U+0C7F`
+- **Tamil**: `U+0B80`–`U+0BFF`
+- **Kannada**: `U+0C80`–`U+0CFF`
+- **Latin European Disambiguation**: Function-word matching differentiates German (`Lieferant`, `Einzelpreis`, `Gesamtbetrag`, `Lieferbedingungen`), Spanish, French, and English.
+
+Every extracted financial document runs deterministic reconciliation checks:
+
+$$\left|\text{Quantity}_i \times \text{UnitPrice}_i - \text{LineTotal}_i\right| < 0.01, \qquad \left|\sum_i \text{LineTotal}_i - \text{Subtotal}\right| < 0.01, \qquad \left|\text{Subtotal} + \text{Tax} - \text{GrandTotal}\right| < 0.01$$
+
+Any failure flips `math_validation_status` from `VERIFIED_PASS` to `DISCREPANCY_DETECTED`, immediately catching OCR digit errors before ERP posting.
+
+---
+
+## 4. Multilingual Archive Schema
+
+```sql
+CREATE TABLE processed_docs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TIMESTAMP NOT NULL,
+    doc_code VARCHAR(60) UNIQUE NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    doc_type VARCHAR(60) NOT NULL,
+    source_language VARCHAR(40) NOT NULL,
+    target_language VARCHAR(40) NOT NULL,
+    extraction_method VARCHAR(50) NOT NULL,
+    ocr_risk_flag INT NOT NULL,
+    math_validation VARCHAR(40) NOT NULL,
+    original_text TEXT NOT NULL,
+    translated_text TEXT NOT NULL,
+    extracted_json TEXT NOT NULL
+);
+```
+
+Indexing both `original_text` and `translated_text` enables **Cross-Lingual Search**: an English query (*"spindle vibration shutdown hydraulic oil"*) accurately retrieves a Telugu safety SOP (`DOC-TE-2026-02`) alongside Hindi and German commercial documents.
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **OCR digit corruption cascading into invoice totals** | Scanned low-DPI PDFs misread `₹18,000` as `₹1B,000` or `₹18,00` | Track `ocr_risk_flag`, enforce `Qty × UnitPrice == LineTotal` arithmetic checks, and mandate side-by-side human review |
+| **Broken SKU codes during neural translation** | Generic translation prompts translating alphanumeric part IDs or currency symbols | Explicitly instruct the translator to preserve SKU identifiers, invoice IDs, ISO dates, and currency amounts verbatim |
+| **Language misdetection on mixed Hindi-English invoices** | Treating Latin-heavy SKU/table lines as purely English | Count Unicode Indic script ranges independently and flag `is_mixed_script = True` |
+| **Loss of table alignment in Word or PDF parsing** | Extracting only `doc.paragraphs` and ignoring `doc.tables` | Explicitly iterate `doc.tables` in `python-docx` and preserve column delimiters (`|`) |
+| **Unsearchable non-English archives** | Indexing only raw untranslated text | Persist both `original_text` and normalized English-bridge translations inside the cross-lingual search index |
+
+---
+
+## 6. Important Limitations
+
+- OCR accuracy varies widely across scripts, fonts, stamps, and handwritten notes; regional Indic scripts (Telugu, Hindi) on noisy scans require high-resolution imaging (300 DPI) and specialized multilingual OCR engines (`PaddleOCR` multilingual packs / `Qwen3-VL` / `Surya OCR`) plus human verification.
+- Local general-purpose LLMs (`Qwen3`) handle major global and Indic languages well, whereas low-resource dialects or legal contracts benefit from dedicated translation models (**IndicTrans2** for Indian languages, **Meta NLLB-200** for 200+ languages) reviewed by certified translators.
+- Multilingual TF-IDF over dual-indexed (original + English bridge) text supports zero-dependency offline search; dense multilingual embedding models (`BGE-M3` or `multilingual-e5`) further improve direct cross-script semantic matching without an English bridge.
+
+---
+
+## 7. Key Concepts Learned
+
+- Technical boundary between probabilistic OCR on scans and deterministic native text/table extraction.
+- Unicode script profiling and lexical detection for mixed-script multilingual business documents.
+- Distinction between language translation and structured business document understanding.
+- Separation of flat Named Entity Extraction (NER) from typed, arithmetically validated Pydantic schemas.
+- Cross-lingual archive search uniting original-script content with translated bridges.
+- Verification discipline preserving verbatim source text side-by-side with AI interpretations and OCR risk warnings.
