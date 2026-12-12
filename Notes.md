@@ -24367,3 +24367,126 @@ Indexing both `original_text` and `translated_text` enables **Cross-Lingual Sear
 - Separation of flat Named Entity Extraction (NER) from typed, arithmetically validated Pydantic schemas.
 - Cross-lingual archive search uniting original-script content with translated bridges.
 - Verification discipline preserving verbatim source text side-by-side with AI interpretations and OCR risk warnings.
+
+
+---
+
+# 📧 Day 75 — Local AI-Powered Email Understanding & Response Assistant (Business Communication Automation)
+
+## 1. Core Concept & Business Motivation
+
+Procurement, quality, finance, and customer operations teams process hundreds of unstructured business emails daily—supplier delay notices, RMA quality complaints, GRN invoice mismatches, annual rate-contract renewals, and promotional noise. An AI Email Understanding & Response Assistant structures incoming mail into validated workflows, surfaces true operational risk ahead of noisy deadlines, drafts tone-appropriate replies via local `Qwen3`, and enforces a **mandatory human approval gate** so AI never sends unauthorized commitments or external communications autonomously.
+
+### Five Fundamental Email AI Distinctions
+
+| Concept Pair | Left Concept | Right Concept | Operational & Governance Impact |
+| :--- | :--- | :--- | :--- |
+| **Email Classification vs. Intent Detection** | Broad routing bucket (`SUPPLIER_LOGISTICS`, `CUSTOMER_SUPPORT`, `FINANCE_BILLING`) | Specific actionable business purpose (`DELIVERY_DELAY_NOTIFICATION`, `QUALITY_COMPLAINT_RMA`, `INVOICE_DISCREPANCY_QUERY`) | Routing sends mail to the right department; intent triggers the exact SOP playbook |
+| **Priority Detection vs. Urgency Classification** | **Business Impact** (`P1_CRITICAL` production stoppage or `$120k` contract vs. `P4_LOW` promo) | **Time Sensitivity** (`IMMEDIATE < 4h`, `HIGH < 24h`, `MEDIUM < 72h`, `LOW`) | A *"Flash Chair Sale Ending Tonight"* is **HIGH Urgency / P4_LOW Priority**; an annual bearing contract due in 12 days is **MEDIUM Urgency / P1_CRITICAL Priority** |
+| **Information Extraction vs. Summarization** | Extracts structured fields (`PO-1045`, `delay_days=3`, `INR 4,50,000`, `2026-12-17`) | Condenses multi-reply threads into a concise narrative digest of context and blockers | Extraction feeds ERP lookups and SLA alerts; summarization saves reading time |
+| **Email Drafting vs. Automated Sending** | Generates an editable, tone-controlled reply proposal (`PENDING_HUMAN_REVIEW`) | Dispatches external SMTP mail automatically without inspection | Enterprise communication must remain **Draft-Only** unless explicitly approved by an authorized reviewer |
+| **AI-Generated Responses vs. Human-Approved Communication** | Probabilistic LLM text that might accidentally promise refunds, waivers, or pricing | Audited, edited, commitment-checked response stamped with `approved_by` and `approved_at` | Prevents unauthorized legal or financial liability while accelerating response speed |
+
+---
+
+## 2. End-to-End Email Intelligence & Human-in-the-Loop Architecture
+
+```text
+Incoming Email (Enterprise Inbox / RFC-5322 .EML Upload / IMAP / Paste)
+                               │
+                               ▼
+              Native Python `email` Parsing & Cleaning
+                               │
+                               ▼
+         Dual Classification & Structured NLP Extraction
+    ┌──────────────────────────┼──────────────────────────┐
+    ▼                          ▼                          ▼
+Category & Intent     Priority vs. Urgency      Entities & Thread Summary
+(Routing + Playbook)   (Eisenhower Matrix)     (PO/SO, Delay Days, Dates)
+    └──────────────────────────┼──────────────────────────┘
+                               │
+                               ▼
+     Local Ollama Qwen3 Tone-Controlled Reply Drafting
+   (Formal | Firm SLA | Empathetic | Concise — Draft Only)
+                               │
+                               ▼
+       Unauthorized Commitment Guardrail Scanner
+ (Blocks "guarantee", "refund approved", "penalty waived")
+                               │
+                               ▼
+   Mandatory Human Review, Editing & Explicit Sign-Off Gate
+                               │
+                               ▼
+  SQLite3 Audit Archive + Natural-Language Search + Daily Excel Digest
+```
+
+---
+
+## 3. Priority vs. Urgency Matrix & Commitment Guardrails
+
+Separating **Priority (Impact)** from **Urgency (Deadline)** solves inbox triage overload:
+
+- **Q1 — Critical Priority + Immediate/High Urgency**: Customer assembly line halted (`SO-2091`, `QUALITY_COMPLAINT_RMA`) and supplier material shortage (`PO-1045`, delayed `3` days). Action: immediate escalation and reply drafting.
+- **Q2 — Critical Priority + Medium Urgency**: Strategic `$120,000` annual ceramic bearing contract renewal (`CTR-2027-ML`) with a 4% surcharge proposal due in 12 days. Action: schedule executive review early—never bury under noisy "urgent" mail.
+- **Q3 — Low Priority + High Urgency**: Promotional *"Ends Tonight"* flash sale (`EML-2026-005`). Action: archive without wasting attention.
+
+Before any reviewer can click **Approve & Log Reply**, two safeguards enforce authorization:
+1. **Commitment Risk Scanner**: Inspects the editable draft for unauthorized binding phrases (`"we guarantee"`, `"full refund approved"`, `"penalty waived"`, `"binding commitment"`, `"unconditional credit"`). If any trigger, the approval button locks until the human edits the wording.
+2. **Explicit Reviewer Attestation**: Requires checking the human verification box and logging `approved_by`, `approved_at`, and `approval_status = 'HUMAN_APPROVED_LOGGED'` in SQLite3.
+
+---
+
+## 4. Relational Inbox & Approval Audit Schema
+
+```sql
+CREATE TABLE emails (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email_code VARCHAR(40) UNIQUE NOT NULL,
+    received_at TIMESTAMP NOT NULL,
+    sender_name VARCHAR(120) NOT NULL,
+    sender_email VARCHAR(160) NOT NULL,
+    sender_org VARCHAR(160) NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    thread_count INT DEFAULT 1,
+    category VARCHAR(60) DEFAULT '',
+    intent VARCHAR(60) DEFAULT '',
+    priority VARCHAR(30) DEFAULT '',
+    urgency VARCHAR(30) DEFAULT '',
+    extracted_json TEXT DEFAULT '{}',
+    draft_reply TEXT DEFAULT '',
+    approval_status VARCHAR(35) DEFAULT 'PENDING_HUMAN_REVIEW',
+    approved_by VARCHAR(80) DEFAULT '',
+    approved_at TIMESTAMP DEFAULT ''
+);
+```
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Promotional "Ends Tonight!" emails hijacking top queue** | Ranking inbox solely by urgency keywords (`urgent`, `tonight`, `hurry`) | Separate **Business Priority** from **Time Urgency** using a 2D Eisenhower triage matrix |
+| **AI replying with unauthorized refunds or SLA waivers** | Allowing unsupervised auto-send or unconstrained LLM drafting | Enforce Draft-Only generation, scan drafts for commitment phrases, and lock approval until human review |
+| **Missed word-form delay durations (`"three days"`)** | Regex matching only numeric digits (`\d+ days`) | Map both spelled-out number words (`one`–`ten`) and digits when extracting `delay_days` |
+| **Lost context on long reply chains** | Reading only the subject line or top greeting | Parse full multi-message threads (`---` delimiters) to summarize prior history plus latest blocker |
+| **Zero audit trail of who authorized external replies** | Copying AI text directly into an email client without logging | Persist edited drafts, reviewer identity (`approved_by`), and UTC timestamps in SQLite3 |
+
+---
+
+## 6. Important Limitations
+
+- Keyword and pattern-based intent/priority classifiers provide deterministic, auditable baselines; highly ambiguous or sarcastic enterprise threads benefit from fine-tuned transformer classifiers or structured LLM classification validated against business rubrics.
+- Live corporate IMAP/SMTP integration requires OAuth2 / App Password credentials and strict IT security policies (outbound rate limits, domain allow-lists, and DLP inspection) before connecting to production mail servers.
+- Every outgoing reply involving pricing, legal contracts, quality RMAs, or delivery schedules must always be reviewed and explicitly authorized by a human employee.
+
+---
+
+## 7. Key Concepts Learned
+
+- Clean separation between broad **Email Classification** and actionable **Intent Detection**.
+- Strategic inbox triage distinguishing **Business Priority (Impact)** from **Time Urgency (Deadline)**.
+- Complementary roles of **Structured Information Extraction** (`PO/SO`, delay days, amounts) and **Thread Summarization**.
+- Tone-controlled local `Qwen3` response drafting paired with an automated **Unauthorized Commitment Guardrail**.
+- End-to-end **Human-in-the-Loop Approval Governance**, natural-language inbox search, and daily Excel activity digests.
