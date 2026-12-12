@@ -793,6 +793,18 @@ with tab_digest:
 - Production IMAP/SMTP deployment requires secure OAuth2 / App Passwords, strict domain allow-lists, and DLP inspection before connecting to live corporate mailboxes.
 - AI-generated replies must always undergo human review and explicit authorization before sending, especially when financial terms, delivery schedules, or customer claims are involved.
 
-## Outcome
+## Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/03f43568-8950-4243-bb22-f26e6a2705c4" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/b04cf661-2ab3-4170-babb-719f90d55ba8" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/e7d3eec1-4362-4f97-8224-230d946a9674" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/b0b0bb8f-2e10-4635-baa6-bbc38f7b325a" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/4f0ca969-b0d6-474f-b4ed-134779aafece" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/18206096-5114-496c-a708-7ee529f83cb0" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/704a4541-6f01-4561-b675-afc98b83ecd9" />
 
-Successfully designed, implemented, and verified a Local AI-Powered Email Understanding & Response Assistant that separates Category from Intent and Business Priority from Time Urgency, parses native `.eml` files, extracts PO/SO numbers and delay durations, drafts tone-controlled replies guarded against unauthorized commitments, enforces mandatory human sign-off, supports natural-language inbox search, and exports daily Excel activity digests.
+
+
+
+
+
+
