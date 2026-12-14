@@ -1,0 +1,11 @@
+streamlit
+opencv-python
+pillow
+numpy
+pandas
+plotly
+requests
+pydantic
+openpyxl
+pyautogui
+mss

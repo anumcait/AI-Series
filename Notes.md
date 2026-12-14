@@ -24490,3 +24490,122 @@ CREATE TABLE emails (
 - Complementary roles of **Structured Information Extraction** (`PO/SO`, delay days, amounts) and **Thread Summarization**.
 - Tone-controlled local `Qwen3` response drafting paired with an automated **Unauthorized Commitment Guardrail**.
 - End-to-end **Human-in-the-Loop Approval Governance**, natural-language inbox search, and daily Excel activity digests.
+
+
+---
+
+# 🖥️ Day 76 — Local AI-Powered Visual Workflow Automation Agent (Computer Use & GUI Governance)
+
+## 1. Core Concept & Industrial Motivation
+
+Legacy desktop ERP applications, plant MES terminals, and proprietary supplier portals frequently lack modern REST APIs. Visual Workflow Automation ("Computer Use") enables an AI agent to observe graphical screens, detect clickable menus, buttons, and input boxes, translate natural-language goals into validated mouse/keyboard steps, verify outcomes using fresh post-action screenshots, and pause for human approval before executing sensitive financial or destructive clicks.
+
+### Six Fundamental Computer-Use AI Distinctions
+
+| Concept Pair | Left Concept | Right Concept | Safety & Reliability Impact |
+| :--- | :--- | :--- | :--- |
+| **Traditional Automation vs. AI-Powered Automation** | Rigid hardcoded pixel scripts that crash whenever a button shifts 10 pixels or a popup appears | Perception-driven loop observing screen state, detecting targets, and halting on unexpected dialogs | Eliminates silent blind clicking onto wrong fields |
+| **DOM-Based Automation vs. Visual Automation** | Inspects HTML/CSS selectors (`#btn-search`) inside browsers (`Playwright` / Selenium) | Interprets rendered pixels (`OpenCV` + `Qwen3-VL`) across *any* desktop ERP, Citrix, or legacy GUI | Works where no HTML DOM exists, at the cost of requiring strict coordinate & screenshot verification |
+| **Screen Capture vs. Visual Understanding** | Capturing raw RGB frame buffers (`MSS`, `Pillow ImageGrab`) | Recognizing semantic widgets (`NAV_MENU`, `INPUT_FIELD`, `SENSITIVE_FINANCIAL` button, `ALERT_MODAL`) | Pixels alone mean nothing until grounded into typed UI targets |
+| **Action Planning vs. Action Execution** | Converting an instruction into a structured step list (`CLICK`, `TYPE_TEXT`) with risk labels | Dispatching mouse clicks and keystrokes (`PyAutoGUI` / safe GUI sandbox) | Separating planning from execution allows human inspection and policy gating *before* side effects occur |
+| **Automation Execution vs. Screenshot Verification** | Sending a click event to `(x, y)` | Capturing a *fresh* post-action screenshot, measuring visual pixel delta, and confirming the expected screen appeared | Proves the click actually landed and transitioned the UI |
+| **Human Approval vs. Autonomous Execution** | Pausing before financial approvals, form submissions, or deletions (`PAUSED_AWAITING_HUMAN_APPROVAL`) | Executing mutations unsupervised | Mandatory HITL governance prevents accidental `$18,500` approvals or record deletions from vision misreads |
+
+---
+
+## 2. End-to-End Observe → Plan → Validate → Approve → Act → Verify Loop
+
+```text
+Natural-Language Instruction ("Search PR-1025 and show status / approve")
+                             │
+                             ▼
+            Fresh Screen Capture (Safe ERP Sandbox / MSS)
+                             │
+                             ▼
+      Visual Understanding & UI Element Detection (OpenCV + Qwen3-VL)
+    (Detect Menus, Inputs, Buttons, Sensitive Controls, Unexpected Popups)
+                             │
+                             ▼
+        Structured Action Plan & Risk Classification (Pydantic)
+           (SAFE_READ vs. SENSITIVE_FINANCIAL / DESTRUCTIVE)
+                             │
+                             ▼
+    Pre-Action Safety Checks: Unexpected Modal? + Coordinate Bounds?
+                             │
+                             ▼
+       Mandatory Human Approval Gate (Blocks Sensitive Mutations)
+                             │
+                             ▼
+          Mouse / Keyboard Action Dispatch (Sandbox / PyAutoGUI)
+                             │
+                             ▼
+    Fresh Post-Action Screenshot Verification (Pixel Delta + State Check)
+                             │
+                             ▼
+        Task Completion Report + SQLite3 & Excel Execution Audit
+```
+
+---
+
+## 3. Pre-Action Safety Checks & Post-Action Visual Verification
+
+Every step inside `VisualWorkflowAgent.execute_workflow()` passes through four deterministic guardrails:
+
+1. **Unexpected Modal / Popup Detection**: Before every click, HSV red-alert ROI analysis checks the upper-center modal strip (`ratio > 35%`). If an unexpected MFA/security popup appears, the agent sets `HALTED_UNEXPECTED_SCREEN` and aborts immediately rather than clicking through the popup.
+2. **Coordinate Bounds Validation**: Verifies $0 \le x < W$ and $0 \le y < H$ before dispatch.
+3. **Sensitive Action Gate**: Any step classified `SENSITIVE_FINANCIAL` (e.g., `Approve PR ($18,500)`) or `SENSITIVE_DESTRUCTIVE` (`Delete PR`) halts with `BLOCKED_NEEDS_APPROVAL` unless an identified human reviewer explicitly checks the authorization attestation.
+4. **Fresh Post-Action Screenshot Delta**: Captures a brand-new screenshot after dispatch and computes:
+
+$$\Delta_{\text{visual}} = \frac{\text{mean}\left(\left|I_{\text{after}} - I_{\text{before}}\right|\right)}{255} \times 100\%$$
+
+Confirming both visual state change and active screen match (`active_screen == expected_screen`) ensures reliable task completion reporting.
+
+---
+
+## 4. Workflow Audit Persistence Schema
+
+```sql
+CREATE TABLE workflow_runs (
+    run_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TIMESTAMP NOT NULL,
+    instruction TEXT NOT NULL,
+    total_steps INT NOT NULL,
+    executed_steps INT NOT NULL,
+    blocked_sensitive_steps INT NOT NULL,
+    unexpected_screen_halts INT NOT NULL,
+    final_outcome VARCHAR(40) NOT NULL,
+    reported_result TEXT NOT NULL,
+    approver_name VARCHAR(80) DEFAULT '',
+    steps_json TEXT NOT NULL
+);
+```
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Clicking wrong button after an unexpected popup appears** | Executing a precomputed multi-step script blindly without re-checking the screen | Capture a **fresh screenshot before every step** and run unexpected-modal detection before clicking |
+| **Unauthorized financial approval or record deletion** | Treating all UI clicks identically without risk classification | Tag sensitive controls (`SENSITIVE_FINANCIAL`, `SENSITIVE_DESTRUCTIVE`) and require explicit human approval |
+| **Testing desktop mouse automation on live production ERP** | Risking real stock, PO, or financial corruption during development | Always develop and verify inside a **Safe Test Sandbox Application** before touching live systems |
+| **DPI scaling / multi-monitor coordinate drift** | High-DPI Windows scaling shifting `PyAutoGUI` coordinates relative to screenshot pixels | Normalize coordinates `(x/W, y/H)`, validate screen bounds, and verify after every action |
+| **Silent failure when click misses target by 5 pixels** | Assuming `pyautogui.click()` succeeded without visual feedback | Measure before-vs-after pixel delta and verify expected destination screen state |
+
+---
+
+## 6. Important Limitations
+
+- Vision-Language Models (`Qwen3-VL`) can misread small UI labels, overlapping menus, or dense ERP tables; always pair visual grounding with coordinate validation, fresh post-action verification, and human approval on sensitive actions.
+- Whenever a target application runs inside a web browser or exposes an API, **API integration** or **DOM-based automation (`Playwright`)** is faster and more reliable than pure pixel-based visual clicking.
+- Live `PyAutoGUI` desktop control should only be enabled with fail-safe abort corners (`pyautogui.FAILSAFE = True`), dedicated virtual machines, and least-privilege service accounts.
+
+---
+
+## 7. Key Concepts Learned
+
+- Practical difference between rigid traditional RPA scripts, DOM-based browser automation, and AI-powered visual GUI automation.
+- Clear architectural separation of Screen Capture, Visual UI Understanding, Action Planning, Action Execution, and Post-Action Screenshot Verification.
+- Real-time anomaly protection halting automation cleanly when unexpected security popups appear.
+- Mandatory Human-in-the-Loop approval gating for financial approvals, submissions, and deletions inside a safe ERP test sandbox.
+- End-to-end audit logging and exportable Task Completion Reports (`.xlsx` & `.json`).
