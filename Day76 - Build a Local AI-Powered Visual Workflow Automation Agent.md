@@ -803,6 +803,16 @@ with tab_audit:
 - Whenever a target web application or ERP exposes a REST API or clean HTML DOM (`Playwright`), API or DOM automation is faster and far less fragile than pixel-based GUI clicking.
 - Autonomous mouse and keyboard actions (`PyAutoGUI`) should never run unsupervised against production financial or ERP systems; always start in a safe sandbox and require human approval before approvals, submissions, or deletions.
 
-## Outcome
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/84bec1c6-4de4-47cd-8ce6-5376b477097e" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/99dbc2e7-fb33-4b24-868f-8de50035e25d" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/67bae049-a89c-4675-9775-138243e426af" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/8ca4691e-926b-47fe-94fc-e16ac2e5aefa" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/8d335e08-55e3-4a57-bb65-a162dc0384d4" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/73ca2a74-54b1-46a9-a6ca-16ce80cdfe2d" />
 
-Successfully designed, implemented, and verified a Local AI-Powered Visual Workflow Automation Agent operating inside a safe graphical ERP test sandbox with OpenCV/Qwen3-VL visual grounding, coordinate validation, unexpected security popup halting, mandatory human approval gating for financial/destructive clicks, fresh post-action screenshot verification, and auditable SQLite3/Excel completion reports.
+
+
+
+
+
