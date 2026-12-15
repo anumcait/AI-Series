@@ -24609,3 +24609,122 @@ CREATE TABLE workflow_runs (
 - Real-time anomaly protection halting automation cleanly when unexpected security popups appear.
 - Mandatory Human-in-the-Loop approval gating for financial approvals, submissions, and deletions inside a safe ERP test sandbox.
 - End-to-end audit logging and exportable Task Completion Reports (`.xlsx` & `.json`).
+
+
+---
+
+# 🧬 Day 77 — Fine-Tuning a Small Language Model Using LoRA & QLoRA (PEFT & Model Optimization)
+
+## 1. Core Concept & Engineering Motivation
+
+Prompt engineering alone stretches context limits and produces inconsistent formatting across specialized enterprise domains such as ERP procurement, stores inventory control, CNC quality assurance, and PostgreSQL/DevOps operations. **Parameter-Efficient Fine-Tuning (PEFT)** adapts a pretrained Small Language Model (SLM) using domain-curated instruction-response pairs by freezing the original model weights and optimizing tiny low-rank adapter matrices—slashing GPU memory, training cost, and deployment artifact size from gigabytes to kilobytes/megabytes.
+
+### Six Fundamental LLM Fine-Tuning Distinctions
+
+| Concept Pair | Left Concept | Right Concept | Engineering Decision Rule |
+| :--- | :--- | :--- | :--- |
+| **Pretraining vs. Fine-Tuning** | Training a base foundation model from scratch on trillions of tokens (months, millions of dollars) | Adapting an existing pretrained SLM (`Qwen2.5` / `Llama-3.2`) on hundreds to thousands of curated domain examples | Organizations almost always fine-tune; pretraining is reserved for frontier model labs |
+| **Full Fine-Tuning vs. PEFT (LoRA)** | Updates `100%` of model weights + optimizer states (`~117 GB` VRAM for a `7B` model) | Freezes base weights $W_0$ and updates only `~1%–8%` low-rank adapter parameters | PEFT avoids catastrophic forgetting and dramatically lowers compute cost |
+| **LoRA vs. QLoRA** | Keeps frozen base weights in `FP16`/`BF16` (`~15–16 GB` VRAM for `7B`) | Quantizes frozen base weights to **4-bit NormalFloat (NF4)** with double quantization + FP32 adapters (`~5 GB` VRAM for `7B`) | QLoRA enables fine-tuning a `7B` SLM on a single consumer 8 GB–12 GB GPU |
+| **Model Weights vs. Adapter Weights** | Multi-gigabyte base checkpoint (`model.safetensors`, immutable shared backbone) | Tiny portable delta file (`lora_adapter_weights.pt` + `adapter_config.json`, KB to tens of MB) | One shared base model can hot-swap separate Procurement, HR, and Maintenance adapters |
+| **Training Data vs. Evaluation Data** | Curated examples used to compute gradients and update adapter weights | Strictly held-out **unseen questions** never exposed to the optimizer | Never trust training loss alone; real generalization is measured only on unseen test examples |
+| **Fine-Tuning vs. RAG** | Teaches domain style, SOP structure, reasoning format, and stable terminology | Retrieves live, changing business facts (`current stock`, `PO-1045 status`, updated prices) at query time | Fine-tuning does **not** supply live ERP data; combine fine-tuned style with RAG / SQL tools |
+
+---
+
+## 2. Mathematical Formulation of LoRA & 4-Bit QLoRA
+
+For any linear projection $h = W_0 x$ with frozen pretrained weight $W_0 \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$, **LoRA** constrains the weight update $\Delta W$ to a low-rank decomposition of rank $r \ll \min(d_{\text{in}}, d_{\text{out}})$:
+
+$$W' = W_0 + \Delta W = W_0 + \frac{\alpha}{r} B A, \qquad A \in \mathbb{R}^{r \times d_{\text{in}}}, \quad B \in \mathbb{R}^{d_{\text{out}} \times r}$$
+
+- $A$ is initialized with Kaiming uniform random noise, while **$B$ is initialized to all zeros** so $\Delta W = B A = 0$ at step $0$ (preserving exact pretrained behavior at initialization).
+- In **4-Bit QLoRA**, $W_0$ is compressed into 4-bit quantized integers $W_{q4}$ plus scale factors $s$, dequantized on-the-fly during each forward pass:
+
+$$h = \text{dequant}(W_{q4}, s)\, x + \frac{\alpha}{r} B\left(A \cdot \text{Dropout}(x)\right)$$
+
+Gradients flow strictly through $A$ and $B$ while $W_{q4}$ stays frozen, reducing memory footprint by roughly **4×** versus FP16 LoRA and **>20×** versus full FP16+AdamW fine-tuning.
+
+---
+
+## 3. End-to-End Fine-Tuning & Evaluation Pipeline
+
+```text
+Domain-Specific ERP & Manufacturing Examples (Instruction-Response JSONL)
+                               │
+                               ▼
+         Cleaning, Formatting & Strict Train / Unseen Eval Split
+                  (20 Train Examples | 6 Held-Out Unseen)
+                               │
+                               ▼
+    Pretrained Base Model (Frozen W0 or 4-Bit Quantized W_q4)
+                               │
+                               ▼
+         LoRA / QLoRA Adapter Injection (Rank r, Alpha α)
+                               │
+                               ▼
+    AdamW Optimization on Adapter Matrices A & B Only (W0 Frozen)
+                               │
+                               ▼
+       Save Standalone Adapter Artifact (.pt + adapter_config.json)
+                               │
+                               ▼
+   Held-Out Unseen Evaluation (Base vs. Fine-Tuned Accuracy & Format)
+                               │
+                               ▼
+  Experiment Tracker (SQLite3) + Production HF PEFT/TRL/bnb Script Export
+```
+
+---
+
+## 4. Experiment Tracking Schema
+
+```sql
+CREATE TABLE training_runs (
+    run_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TIMESTAMP NOT NULL,
+    base_model VARCHAR(80) NOT NULL,
+    tuning_mode VARCHAR(50) NOT NULL,
+    rank_r INT NOT NULL,
+    lora_alpha INT NOT NULL,
+    epochs INT NOT NULL,
+    total_params INT NOT NULL,
+    trainable_params INT NOT NULL,
+    trainable_pct REAL NOT NULL,
+    base_val_acc REAL NOT NULL,
+    finetuned_val_acc REAL NOT NULL,
+    final_train_loss REAL NOT NULL,
+    final_val_loss REAL NOT NULL,
+    adapter_size_kb REAL NOT NULL
+);
+```
+
+---
+
+## 5. Common Pitfalls & Troubleshooting
+
+| Problem | Root Cause | Solution |
+| :--- | :--- | :--- |
+| **Expecting a fine-tuned model to know today's live stock or PO status** | Treating fine-tuning as a live database replacement | Use **Fine-Tuning** for tone, domain terminology, and SOP structure; use **RAG / SQL tools** for live ERP records |
+| **Overfitting on tiny datasets (100% train, 30% unseen)** | Excessively high rank $r$, too many epochs, or evaluating on training prompts | Keep rank modest ($r = 4$–$16$), apply LoRA dropout (`0.05`), and always benchmark on **strictly unseen evaluation splits** |
+| **CUDA Out-of-Memory (OOM) during 7B fine-tuning** | Running full fine-tuning or FP16 LoRA on an 8 GB GPU | Switch to **QLoRA (4-bit NF4 + double quantization + `paged_adamw_8bit`)** with gradient accumulation |
+| **Saving the entire multi-GB base model per experiment** | Calling full `torch.save(model)` instead of adapter-only serialization | Export **adapter tensors only** (`lora_A`, `lora_B` via `peft` `save_pretrained()` or `get_adapter_state_dict()`) |
+| **Noisy or inconsistent training responses** | Mixing uncleaned chat dumps with contradictory SOP rules | Clean, deduplicate, and standardize JSONL instruction-response schemas prior to training |
+
+---
+
+## 6. Important Limitations
+
+- Fine-tuning embeds only static knowledge present at training time; whenever business policies, inventory quantities, or prices change frequently, pair the adapted model with RAG or live database connectors.
+- The local CPU PyTorch trainer demonstrates real frozen-base + 4-bit quantized LoRA/QLoRA math, adapter serialization, and unseen generalization in seconds without a GPU; fine-tuning multi-billion-parameter causal LLMs (`Qwen2.5-1.5B/7B`, `Llama-3.2-3B`) requires executing the exported Hugging Face `PEFT` + `TRL` + `bitsandbytes` script on a CUDA GPU (or cloud notebook).
+- Small curated datasets establish formatting and domain routing cleanly, whereas broad open-ended domain mastery typically requires hundreds to several thousand verified instruction-response examples.
+
+---
+
+## 7. Key Concepts Learned
+
+- Strategic boundaries between Pretraining, Full Fine-Tuning, LoRA, QLoRA, and RAG.
+- Low-rank matrix decomposition ($W' = W_0 + \frac{\alpha}{r}BA$) with zero-initialized $B$ and 4-bit quantized frozen base weights.
+- GPU VRAM budgeting across Full Fine-Tuning, FP16 LoRA, and 4-bit NF4 QLoRA for 1.5B–7B SLMs.
+- Standalone adapter weight serialization separating immutable base checkpoints from lightweight domain adapters.
+- Rigorous Base vs. Fine-Tuned evaluation on strictly unseen validation examples and experiment logging.

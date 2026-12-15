@@ -1,0 +1,14 @@
+streamlit
+torch
+transformers
+peft
+trl
+bitsandbytes
+datasets
+pandas
+numpy
+scikit-learn
+plotly
+requests
+pydantic
+openpyxl
