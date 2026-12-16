@@ -834,6 +834,10 @@ with tab_export:
 - The interactive PyTorch CPU trainer runs real frozen-base + 4-bit quantized LoRA/QLoRA adaptation in seconds on any laptop; fine-tuning multi-billion-parameter causal LLMs (`Qwen2.5-1.5B/7B`, `Llama-3.2-3B`) requires running the exported Hugging Face `PEFT` + `TRL` + `bitsandbytes` script on a CUDA GPU.
 - Robust open-ended generation quality in production requires hundreds to thousands of rigorously cleaned, deduplicated instruction-response pairs evaluated on a strictly separated unseen benchmark.
 
-## Outcome
+## Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/0ed5f4f2-0eae-47fc-b63e-fb12aa68f7e9" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/bcd43818-fd27-43e3-9c6a-38eda004a862" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/6d48bb5c-bad9-49e2-8fe9-7033469a881c" />
 
-Successfully designed, implemented, and verified a Domain-Specific LoRA & QLoRA Fine-Tuning Studio that trains real PyTorch low-rank adapters over frozen and 4-bit quantized base weights, serializes standalone adapter weights, proves generalization gains over the base model on strictly unseen ERP/manufacturing questions, enforces the Fine-Tuning vs. RAG boundary, and exports production Hugging Face `PEFT + TRL + bitsandbytes` QLoRA code.
+
+
