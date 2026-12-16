@@ -24728,3 +24728,41 @@ CREATE TABLE training_runs (
 - GPU VRAM budgeting across Full Fine-Tuning, FP16 LoRA, and 4-bit NF4 QLoRA for 1.5B–7B SLMs.
 - Standalone adapter weight serialization separating immutable base checkpoints from lightweight domain adapters.
 - Rigorous Base vs. Fine-Tuned evaluation on strictly unseen validation examples and experiment logging.
+
+
+---
+
+# 🧪 Day 78 — AI Training Dataset Preparation & Synthetic Data Generator
+
+## 1. Core Concept & Objective
+The quality of a fine-tuned language model is strictly bounded by the quality, diversity, and integrity of its training dataset ("Garbage In, Garbage Out"). An AI Training Dataset Preparation & Synthetic Data Generator transforms messy, heterogeneous operational records (CSV, Excel, JSON, JSONL, plain text) into clean, schema-validated, deduplicated, zero-leakage instruction-response datasets (`Alpaca` and `ChatML` JSONL) ready for LoRA and QLoRA fine-tuning.
+
+## 2. Raw Data vs. Structured Training Data
+- **Raw Data**: Unstandardized exports from ERP tables, emails, SOP documents, or spreadsheets containing HTML fragments (`<p>`, `&nbsp;`), erratic whitespace, inconsistent domain labels, empty responses, and mixed column names (`question`, `prompt`, `answer`).
+- **Structured Training Data**: Normalized, typed records conforming to an explicit fine-tuning contract (`instruction`, `context`, `response`, plus provenance metadata `example_id`, `domain`, `source_type`, `parent_id`, `split`, `quality_score`), serialized cleanly to JSONL (`Alpaca` or `ChatML` chat-turn messages).
+
+## 3. Real Data vs. Synthetic Data & Augmentation vs. Synthesis
+- **Real Data (`REAL_SOURCE`)**: Authentic historical business examples authored or verified by domain experts. Original raw source records must always be preserved untouched for auditability and ground-truth evaluation.
+- **Data Augmentation (`AUGMENTED`)**: Controlled surface-level transformations of an existing real example (e.g., paraphrasing the user instruction or reformatting steps) that retain the exact underlying facts and answer scope.
+- **Synthetic Data Generation (`SYNTHETIC`)**: Using an LLM (such as local Ollama `Qwen3`) grounded in domain rules to create *new* operational scenarios, troubleshooting edge cases, or structured SOP checklists not explicitly written in the original raw dump.
+- **Risk Guardrail**: Synthetic generation can hallucinate unsupported policies or produce repetitive phrasings ("model collapse" risk). Every synthetic candidate must be tagged with provenance (`source_type`, `parent_id`), validated by automated quality rubrics, and filtered against existing records.
+
+## 4. Dataset Cleaning vs. Dataset Validation
+- **Dataset Cleaning**: Deterministic preprocessing that *repairs* formatting defects without discarding valid business knowledge—decoding HTML entities, stripping markup tags, removing non-printable control characters, collapsing redundant whitespace, and normalizing category names.
+- **Dataset Validation**: Automated quality gating (Pydantic schema checks + scoring rubric) that *rejects* defective or uninformative records with explicit reasons (`MISSING_RESPONSE`, `LOW_QUALITY_SHORT_RESPONSE`, `PLACEHOLDER_OR_BOILERPLATE`, `RESPONSE_ECHOES_INSTRUCTION`) so low-quality rows never pollute adapter weights.
+
+## 5. Training Datasets vs. Evaluation Datasets (Zero Data-Leakage Rule)
+- **Training Dataset (`TRAIN`)**: Combines real training seeds with validated synthetic and augmented variations used to update LoRA/QLoRA weights.
+- **Evaluation Dataset (`EVAL`)**: Strictly held-out, 100% **real unseen** examples used to measure true generalization after fine-tuning.
+- **Critical Ordering Rule**: Stratified Train/Eval splitting *must* execute on deduplicated real data **before** any synthetic generation or augmentation begins. Generating variations first and splitting afterward leaks near-identical copies of evaluation examples into the training set, artificially inflating benchmark accuracy. A cross-split leakage audit verifies `exact_overlap_count == 0` and checks maximum TF-IDF cosine similarity between `TRAIN` and `EVAL`.
+
+## 6. Duplicate Detection vs. Data Diversity
+- **Duplicate Detection**: Eliminates redundancy through a two-stage filter—(1) SHA-256 canonical text hashing for exact duplicates (cosine = `1.0`), and (2) Scikit-learn `TfidfVectorizer` (1–2 n-grams) + pairwise `cosine_similarity` above a configurable threshold (e.g., `0.82`) to prune semantic near-duplicates, including repetitive synthetic generations that stay too close to their parent seed.
+- **Data Diversity**: Removing duplicates alone does not guarantee a healthy dataset. True diversity requires balanced domain representation (measured via normalized Shannon domain entropy across ERP domains) and rich vocabulary variation (measured via unique bigram lexical diversity and balanced instruction/response word lengths).
+
+## 7. Key Concepts Learned
+- Cleaning rescues messy valid records, while validation rejects incomplete or low-value stubs with traceable rejection reasons.
+- Preserving raw source provenance (`REAL_SOURCE` vs. `AUGMENTED` vs. `SYNTHETIC` + `parent_id`) ensures full dataset auditability.
+- Always split real evaluation holdouts *before* generating synthetic data to guarantee zero train/eval leakage.
+- Semantic TF-IDF deduplication catches repetitive synthetic outputs that exact string matching misses.
+- Exporting both Alpaca (`instruction`/`input`/`output`) and ChatML (`messages`) JSONL plus a multi-sheet Excel quality report makes datasets immediately consumable by LoRA/QLoRA training pipelines.
