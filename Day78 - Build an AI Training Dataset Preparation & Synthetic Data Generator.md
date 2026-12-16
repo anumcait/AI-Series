@@ -1743,3 +1743,13 @@ streamlit run app.py
 - **Never Split After Augmentation:** Always isolate the real held-out evaluation split *before* generating synthetic or paraphrased rows; otherwise near-duplicate copies leak into training and invalidate evaluation scores.
 - **Guard Against Synthetic Repetition & Hallucination:** Always track `source_type` and `parent_id`, validate synthetic examples against automated rubrics, and prune overly similar synthetic rows with semantic deduplication.
 - **Preserve Original Source Data:** Keep the immutable raw dataset separate from cleaned and synthetic outputs so every fine-tuned adapter remains traceable and auditable.
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/4ef6f587-c4c2-4282-adec-93123f6e8482" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/e30eb7b1-b20c-4a64-9547-77b60500d662" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/2e3a3a22-d81f-4cb2-978d-4d86fee1eb07" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/f957cd84-8439-490e-b24e-c1be36bd5dd2" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/4767e82d-38c2-48a0-adf8-15dff65f22cf" />
+
+
+
+
