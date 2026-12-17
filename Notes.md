@@ -24766,3 +24766,54 @@ The quality of a fine-tuned language model is strictly bounded by the quality, d
 - Always split real evaluation holdouts *before* generating synthetic data to guarantee zero train/eval leakage.
 - Semantic TF-IDF deduplication catches repetitive synthetic outputs that exact string matching misses.
 - Exporting both Alpaca (`instruction`/`input`/`output`) and ChatML (`messages`) JSONL plus a multi-sheet Excel quality report makes datasets immediately consumable by LoRA/QLoRA training pipelines.
+
+
+---
+
+# 🔍 Day 79 — AI-Powered API Contract Change Detector
+
+## 1. Core Concept & Objective
+An API specification (OpenAPI / Swagger in JSON or YAML) defines the formal contract between a backend service and every downstream consumer (web frontends, mobile apps, partner integrations, and internal microservices). An AI-Powered API Contract Change Detector compares an old specification against a candidate release *before deployment*, detects structural and semantic schema changes across dereferenced `$ref` definitions, classifies backward compatibility risk, and translates raw diffs into clear engineering migration guidance.
+
+## 2. API Contracts & Semantic Versioning (SemVer)
+- **API Contract**: The exact set of endpoints, HTTP methods, parameters, request body schemas, response schemas, HTTP status codes, and enum constraints promised to callers.
+- **Semantic Versioning (`MAJOR.MINOR.PATCH`)**:
+  - `MAJOR` bump required whenever any **breaking** contract change is introduced.
+  - `MINOR` bump appropriate for additive, backward-compatible endpoints or optional fields.
+  - `PATCH` bump reserved for internal bug fixes or documentation updates with zero contract drift.
+- **SemVer Mismatch Detection**: Automated contract validation catches dangerous releases where a team bumps a minor version (e.g., `1.0.0` → `1.1.0`) while introducing breaking contract changes, blocking deployment in CI/CD.
+
+## 3. Breaking vs. Potentially Breaking vs. Non-Breaking Changes
+- **Breaking Changes (`BLOCK_DEPLOY`)**:
+  - Removing an existing endpoint (`HTTP 404`) or HTTP method (`HTTP 405`).
+  - Removing a response field or changing a response field type (e.g., `number` → `string`), breaking client deserializers.
+  - Adding a new required request body field, changing an existing optional parameter/field to required, narrowing a request field type (`number` → `integer`), or removing a previously accepted request enum value (`HTTP 400/422`).
+- **Potentially Breaking Changes (`REVIEW_REQUIRED`)**:
+  - Adding a new required query/header parameter without a default value.
+  - Removing an optional query parameter that clients depend on for filtering or pagination.
+  - Adding a new enum value to a **response** field (clients or generated SDKs using strict exhaustive enum parsing can crash on unknown variants).
+  - Downgrading a guaranteed required response field to optional (risk of null-reference errors).
+- **Non-Breaking Changes (`SAFE_TO_DEPLOY`)**:
+  - Adding a new endpoint or HTTP method.
+  - Adding an optional query parameter or optional request body field.
+  - Adding an optional response field (safe for tolerant JSON readers) or marking an operation `deprecated: true` ahead of a future sunset window.
+
+## 4. Schema Comparison & `$ref` Dereferencing
+- Production OpenAPI documents separate reusable object schemas under `#/components/schemas/...` and reference them via `$ref`.
+- Comparing only raw paths misses silent breaking changes inside shared component definitions. A reliable comparison engine recursively dereferences `$ref` pointers with cycle-guard protection, then runs asymmetric Request vs. Response schema comparison alongside a raw structural diff (`DeepDiff` or recursive path tree diff).
+
+## 5. Asymmetric Compatibility Rules (Request vs. Response)
+Compatibility direction is inverted between requests (what the server accepts) and responses (what the server returns):
+- **Widening an input** (e.g., adding an accepted request enum value or making a required request parameter optional) is **non-breaking**; **narrowing an input** is **breaking**.
+- **Removing an output field** or **widening a response enum** can break strict consumers, whereas **adding an optional output field** is generally **non-breaking**.
+
+## 6. Automated API Validation & AI Engineering Explanations
+- **Deterministic Diff + AI Explanation Separation**: Deterministic schema rules calculate exact changes, classifications, and CI/CD deployment gates (`BLOCK_DEPLOY` / `REVIEW_REQUIRED` / `SAFE_TO_DEPLOY`). Local Ollama (`Qwen3`) explains *verified* diffs in plain engineering language—detailing frontend/service failure modes and Expand-and-Contract migration steps—without inventing phantom changes.
+- **CI/CD Integration**: Exposing `POST /api/v1/compare` via FastAPI enables automated pull-request contract checks that output standalone HTML and JSON reports before code merges.
+
+## 7. Key Concepts Learned
+- OpenAPI specifications act as executable contracts that must be validated automatically prior to release.
+- Dereferencing `$ref` schemas is mandatory to catch shared model regressions across multiple endpoints.
+- Request and response compatibility follow asymmetric Postel's Law rules ("be liberal in what you accept, conservative in what you send").
+- Pairing deterministic contract diffing with local LLM explanations yields both zero-hallucination CI gates and human-readable migration playbooks.
+- Standalone HTML and JSON diff reports plus FastAPI endpoints turn API governance into an automated engineering workflow.
