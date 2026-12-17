@@ -1781,15 +1781,16 @@ Tested via `python -m py_compile` and an automated verification suite against bo
 
 ---
 
-## ▶️ How to Run Locally
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/82ce0512-f25f-49f3-a0bf-e1b09a0169f4" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/d384b8af-5f2c-4c1e-8960-4bbfc70430a9" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/1b454116-7513-41ce-ac78-d4b9bfdb27f6" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/a22b419a-a7c4-4ad4-ac05-78201e5051c7" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/8427d5f4-200a-4cca-8fa7-86a26aae7d1e" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/c64c5dd8-a7ad-41f5-9e10-1c48b0866233" />
 
-```powershell
-cd d:\AI-Series\Practice-Lab\Day-79
-pip install -r requirements.txt
 
-# Launch the interactive Streamlit UI:
-streamlit run app.py
 
-# Or run the optional FastAPI CI/CD Contract Diff service:
-uvicorn app:fastapi_app --host 0.0.0.0 --port 8000
-```
+
+
+
