@@ -1588,10 +1588,18 @@ Tested via `python -m py_compile` and an end-to-end verification suite against t
 
 ---
 
-## ▶️ How to Run Locally
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/20b91b74-778e-49eb-86f2-6e11642722b3" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/303946c1-0638-4b14-b4b0-412404c4d961" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/75182df6-4822-48a6-9b14-fbf58cc0c900" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/31d5dad5-13d6-490b-8dc3-ed0444490332" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/3b9b4260-de96-425b-9f48-3460c558053b" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/ad3a69da-8020-4943-b857-8a65827a3754" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/0b8545e7-a2d9-4552-9ba2-c20f8d544e49" />
 
-```powershell
-cd d:\AI-Series\Practice-Lab\Day-80
-pip install -r requirements.txt
-streamlit run app.py
-```
+
+
+
+
+
+
