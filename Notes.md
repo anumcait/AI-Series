@@ -24817,3 +24817,42 @@ Compatibility direction is inverted between requests (what the server accepts) a
 - Request and response compatibility follow asymmetric Postel's Law rules ("be liberal in what you accept, conservative in what you send").
 - Pairing deterministic contract diffing with local LLM explanations yields both zero-hallucination CI gates and human-readable migration playbooks.
 - Standalone HTML and JSON diff reports plus FastAPI endpoints turn API governance into an automated engineering workflow.
+
+
+---
+
+# 🕸️ Day 80 — AI-Powered Data Lineage Visualizer
+
+## 1. Core Concept & Objective
+Data lineage tracks the end-to-end lifecycle of enterprise data: where records originate (OLTP source tables), how SQL transformations reshape them (`JOIN`, `WHERE`, `GROUP BY`, aggregations, formulas, `MERGE`), and which downstream views, materialized views, and executive reports depend on them. An AI-Powered Data Lineage Visualizer parses SQL scripts into directed dependency graphs (`NetworkX`), maps both table-level and column-level lineage, quantifies downstream change impact before DDL modifications, and translates graph dependencies into plain-language data architecture explanations.
+
+## 2. Table-Level vs. Column-Level Data Lineage
+- **Table-Level Lineage**: Captures coarse object dependencies (`SALES_TRANSACTIONS -> SALES_SUMMARY -> RPT_PLANT_EXECUTIVE_DASHBOARD -> ERP_AUDIT_SNAPSHOT`) along with statement type (`INSERT_SELECT`, `CREATE_VIEW`, `CREATE_MATERIALIZED_VIEW`, `CTAS`, `MERGE_INTO`) and transformation operators (`GROUP BY`, `SUM()`, `LEFT JOIN`).
+- **Column-Level Lineage**: Traces individual field projections and formulas across hops (e.g., `MATERIAL_ISSUES.UNIT_COST` → `STG_MATERIAL_CONSUMPTION.AVG_UNIT_COST` → `MV_INVENTORY_VALUATION.STOCK_VALUE` → `RPT_PLANT_EXECUTIVE_DASHBOARD.TOTAL_INVENTORY_VALUE` → `ERP_AUDIT_SNAPSHOT.INVENTORY_VALUE`), enabling precision impact checks when a single column is renamed, retyped, or deprecated.
+
+## 3. SQL Parsing & Multi-Dialect Analysis
+- Parsing SQL requires handling comments (`--`, `/* ... */`), quoted identifiers, table aliases (`FROM PURCHASE_ORDERS po JOIN SUPPLIERS s`), nested expressions inside `SELECT` projection lists, and Common Table Expressions (`WITH cte AS (...)`).
+- **CTE Exclusion Rule**: Ephemeral CTE names must be tracked and excluded from physical source tables so lineage edges always anchor to real database tables rather than temporary query aliases.
+- **SQLGlot + Multi-Dialect Support**: Using AST-based parsing (`SQLGlot` or an AST-structured multi-dialect parser) supports Oracle (`CREATE OR REPLACE VIEW`, `CREATE MATERIALIZED VIEW`, `MERGE INTO`), PostgreSQL, T-SQL, and ANSI SQL without training a custom model.
+
+## 4. Dependency Graphs, Layers & Topological Execution Order
+- Modeling lineage as a directed graph (`networkx.DiGraph`) automatically classifies every database object into three architectural tiers:
+  - **Source Tables (`in_degree == 0`)**: Raw OLTP operational tables.
+  - **Intermediate Transforms (`in_degree > 0` and `out_degree > 0`)**: Staging tables, SQL views, and materialized views.
+  - **Final Reports / Targets (`out_degree == 0`)**: Executive KPI tables and audit snapshots.
+- **Cycle Detection & Topological Sort**: Checking `nx.is_directed_acyclic_graph(G)` catches circular view/table dependencies and computes the exact topological refresh order required for materialized views and batch ETL jobs.
+
+## 5. Downstream Blast Radius vs. Upstream Root-Cause Analysis
+- **Downstream Impact Analysis (`nx.descendants`)**: Answers *"What breaks if a DBA alters or drops this table or column?"* by listing every direct (Hop 1) and cascading (Hop 2+) affected view, staging table, and final report, assigning a clear risk level (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`).
+- **Upstream Lineage Analysis (`nx.ancestors`)**: Answers *"Where did this executive report number originate?"* by tracing a final KPI column backward through every intermediate transformation to its raw source tables for financial and compliance audits.
+
+## 6. Interactive Visualization & Grounded AI Explanation
+- **Visual Graph Layers**: Left-to-right layered DAG layouts (via Plotly, PyVis, or standalone SVG) color-code tiers (`Source`, `Intermediate`, `Final Report`) and highlight the exact red blast radius when simulating a schema change.
+- **AI-Assisted Data Engineering**: Local Ollama (`Qwen3`) summarizes the verified NetworkX graph into business data flow narratives, hotspot identification, and DBA change-management checklists (additive schema evolution, view invalidation checks, MV refresh order)—strictly grounded in parsed SQL edges without hallucinating non-existent tables.
+
+## 7. Key Concepts Learned
+- Data lineage converts opaque SQL scripts into auditable, queryable directed dependency graphs.
+- Column-level lineage is essential for accurate DBA impact analysis when modifying a single source field.
+- Separating CTE aliases from physical source tables prevents false dependencies in lineage graphs.
+- Topological sorting defines the safe batch execution and materialized view refresh sequence.
+- Combining deterministic SQL graph extraction with local LLM explanations delivers instant impact visibility and executive-ready HTML, JSON, and Excel lineage reports.
