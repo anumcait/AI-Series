@@ -1282,12 +1282,12 @@ Tested via `python -m py_compile` and two automated end-to-end A/B benchmark sui
 
 ---
 
-## ▶️ How to Run Locally
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/69f1201a-ba5d-42aa-bd40-ccfff6271bb5" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/339adb98-20b5-4231-ae97-01fd0d316e58" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/66f7b85d-6b81-4409-a7cc-f5d68302c2d3" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/b13df3d5-403f-4682-8e00-b7c75b498a49" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/2346573d-dd29-44ef-a208-b4566b5b624d" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/851a41cc-7abb-45b6-9ddf-da921c4cc546" />
 
-```powershell
-cd d:\AI-Series\Practice-Lab\Day-81
-pip install -r requirements.txt
-# Optional: pull Qwen3 in local Ollama for live LLM A/B execution
-# ollama pull qwen3:4b
-streamlit run app.py
-```
+
