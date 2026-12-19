@@ -24856,3 +24856,41 @@ Data lineage tracks the end-to-end lifecycle of enterprise data: where records o
 - Separating CTE aliases from physical source tables prevents false dependencies in lineage graphs.
 - Topological sorting defines the safe batch execution and materialized view refresh sequence.
 - Combining deterministic SQL graph extraction with local LLM explanations delivers instant impact visibility and executive-ready HTML, JSON, and Excel lineage reports.
+
+
+---
+
+# ⚖️ Day 81 — AI-Powered Prompt A/B Testing Tool
+
+## 1. Core Concept & Objective
+Prompt engineering by manual trial-and-error is slow, subjective, and prone to hidden regressions. An AI-Powered Prompt A/B Testing Tool turns prompt iteration into a disciplined engineering experiment: multiple versioned prompts are evaluated against an identical test question suite on a local LLM (Ollama `Qwen3`), scored automatically across objective quality dimensions and latency, compared side-by-side, and archived in SQLite to drive systematic prompt optimization.
+
+## 2. Prompt Versioning & Controlled Experimentation
+- **Prompt Versioning**: Every prompt variant is stored in a versioned registry (`prompt_name`, `version_tag`, `system_prompt`, `prompt_template`, `output_mode`, `expected_json_keys`, `notes`, `created_at`) rather than edited destructively in place.
+- **Controlled A/B Isolation**: Prompt A (Control) and Prompt B (Challenger) are tested on the *exact same* questions, model, and temperature so measured quality or speed differences reflect only the prompt change—not random input variation.
+
+## 3. Multi-Dimensional LLM Response Evaluation
+Evaluating LLM outputs requires more than a single subjective glance; a balanced rubric measures four complementary dimensions:
+- **Relevance**: Coverage of core topic terms and domain keywords expected for the question.
+- **Completeness**: Depth of explanation, actionable detail, and inclusion of concrete operational examples rather than thin one-line definitions.
+- **Format & Constraint Adherence**: Automated verification of explicit prompt constraints (such as exact bullet counts like *"in five bullet points"* or required manufacturing context).
+- **Structured JSON Output Accuracy**: Distinguishes clean, strict RFC-8259 JSON matching all required schema keys (`100%` pass rate) from fragile responses wrapped in conversational prose or markdown fences (`0%` strict pass rate) that break downstream Pydantic parsers.
+
+## 4. Quality vs. Latency Trade-Off
+- Structured prompts requesting concrete examples and five bullet points typically generate more tokens and take slightly longer (e.g., `106.3 ms` vs. `27.0 ms` in offline simulation) than vague one-line prompts, while raising overall quality dramatically (`93.7` vs. `36.9`).
+- Tracking both quality score and wall-clock generation latency (`time.perf_counter()`) allows engineering teams to pick the best prompt for each SLA (real-time autocomplete vs. thorough enterprise reporting).
+
+## 5. Winner Selection & Automated Prompt Optimization
+- **Win-Margin Thresholding**: Per-question and overall winners require a minimum score margin (e.g., `>= 2.0` points) to prevent declaring noise as a victory (`Prompt A`, `Prompt B`, or `TIE`).
+- **Automated Optimization Loop**: Diagnostic notes from low-scoring responses (missing examples, wrong bullet count, markdown chatter around JSON, missing schema keys) directly generate targeted prompt improvement recommendations for the next version (`v2.1`).
+
+## 6. Experiment Persistence & Reporting
+- Logging every experiment run in SQLite (`ab_experiments`) creates a historical baseline across iterations so regressions are spotted immediately.
+- Exporting standalone HTML, machine-readable JSON, and multi-sheet Excel comparison reports enables stakeholder sign-off before promoting a new prompt version to production.
+
+## 7. Key Concepts Learned
+- Treating prompts as versioned software artifacts makes AI behavior reproducible and auditable.
+- Identical test suites eliminate confounding variables during A/B comparisons.
+- Multi-dimensional scoring (relevance, completeness, constraint adherence, strict JSON accuracy, and latency) captures real engineering trade-offs.
+- Explicit schema instructions and no-chatter system prompts are critical for reliable downstream JSON parsing.
+- Automated A/B testing enables continuous prompt optimization without retraining or fine-tuning the underlying model.
