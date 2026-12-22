@@ -24929,3 +24929,37 @@ During a production outage, DevOps and SRE teams face thousands of raw lines sca
 - Cross-service timestamp correlation separates initial trigger events from downstream cascading symptoms.
 - Evidence-backed RCA links every hypothesis to exact timestamps and copy-ready Linux/Docker/database troubleshooting commands.
 - Exporting standalone HTML, JSON, and Excel incident reports accelerates post-mortem documentation and incident handoffs.
+
+
+---
+
+# 📄 Day 83 — AI-Powered Document Version Comparison
+
+## 1. Core Concept & Objective
+Enterprise policies, procurement rules, supplier contracts, and manufacturing SOPs evolve frequently across PDF, Word (`.docx`), and text revisions. Reading two 20-page documents side-by-side manually is slow and prone to missing a single changed digit (such as an approval threshold moving from ₹50,000 to ₹75,000 or a CNC tolerance tightening from ±0.05mm to ±0.02mm). An AI-Powered Document Version Comparison tool extracts text from heterogeneous formats, aligns sections, highlights word-level edits in color, isolates substantive numeric and requirement shifts from cosmetic wording edits, and explains concrete business and ERP workflow impacts.
+
+## 2. Multi-Format Extraction & Clause Alignment
+- **Document Extraction**: Uses `pymupdf` for multi-page PDFs, `python-docx` for Word paragraphs and tables, and UTF-8 decoders for Markdown and plain text.
+- **Semantic Clause Alignment**: Instead of naive line-by-line diffing (which breaks whenever a section is inserted or renumbered), clauses are segmented and paired using a combined section-title and TF-IDF semantic similarity score. This cleanly separates genuine `ADDED` clauses (new three-way matching requirement), `REMOVED` clauses (retired verbal approval exception), and `MODIFIED` clauses.
+
+## 3. Text Similarity vs. Semantic Change Detection
+- **Text Similarity (`0–100%`)**: Blended unigram TF-IDF cosine similarity and lexical `SequenceMatcher` ratio quantifies how much wording changed between two clauses.
+- **Why Similarity Alone Is Insufficient**: A policy clause where `"₹50,000"` changes to `"₹75,000"` still exhibits high text similarity (`77.9%`), yet represents a **CRITICAL** financial governance change. Conversely, a purpose statement swapping `"defines guidelines"` for `"establishes procedures"` may exhibit similar lexical change (`75.1%`) with **zero** operational impact (`LOW / Cosmetic`).
+- **Value & Policy Delta Extraction**: Dedicated extractors pull exact deltas across currency (`₹50,000 → ₹75,000`), durations (`Net 45 days → Net 30 days`), engineering tolerances (`±0.05mm → ±0.02mm`), percentages, and mandatory quotation counts so high-similarity critical edits are never downgraded.
+
+## 4. Word-Level Color-Highlighted Diffing
+- Token-level `difflib.SequenceMatcher` renders inline HTML highlighting—green badges (`#dcfce7`) for insertions and red strikethrough (`#fee2e2`) for deletions—so reviewers immediately see exact word and number modifications inside each clause without scanning entire paragraphs.
+
+## 5. Importance Categorization & Business Impact Analysis
+- Every detected change is categorized by business importance (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) and operational domain (`Policy Limit`, `Quality / Tolerance Spec`, `Commercial Terms`, `Requirement / Compliance`, `Process Removal`, `Wording / Cosmetic`).
+- **Grounded AI Impact Brief**: Local Ollama (`Qwen3`) summarizes *only* the verified diffs and extracted numeric deltas into an executive business impact summary and department action plan (Procurement, Finance/AP, Quality, IT/ERP Admin)—preventing hallucinated policy figures.
+
+## 6. Auditability & Comparison Reports
+- Every comparison run is archived in SQLite (`doc_comparisons`) with similarity score and severity counts.
+- Exporting standalone color-highlighted HTML reports, structured JSON diff payloads, and multi-sheet Excel workbooks enables formal policy review, compliance sign-off, and change tracking.
+
+## 7. Key Concepts Learned
+- Naive line-by-line diffing struggles with renumbered or inserted sections; clause-level semantic alignment isolates true additions, removals, and edits.
+- High text similarity does not imply low business impact—explicit numeric, currency, duration, and tolerance delta extraction is essential.
+- Distinguishing substantive requirement changes (`CRITICAL`/`HIGH`) from cosmetic wording edits (`LOW`) focuses human review where risk actually lives.
+- Word-level color highlighting paired with grounded AI business impact briefs accelerates policy and contract governance.
