@@ -1067,10 +1067,16 @@ Tested via `python -m py_compile` and an end-to-end verification suite covering 
 
 ---
 
-## ▶️ How to Run Locally
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/8b91c7d4-e267-4b5e-9ccf-e9989fd8fb74" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/37a308f3-bdba-412d-8889-b9520199dd9c" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/a8409a35-d90c-4a81-93a5-9c178e8d6c5a" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/a62df821-8703-486e-9439-56b4798661ab" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/875f762c-4f4a-4bf0-897e-5e9c48b09735" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/0f78e01a-6a63-4471-a615-f28d0eaa3b82" />
 
-```powershell
-cd d:\AI-Series\Practice-Lab\Day-83
-pip install -r requirements.txt
-streamlit run app.py
-```
+
+
+
+
+
