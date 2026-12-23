@@ -24963,3 +24963,41 @@ Enterprise policies, procurement rules, supplier contracts, and manufacturing SO
 - High text similarity does not imply low business impact—explicit numeric, currency, duration, and tolerance delta extraction is essential.
 - Distinguishing substantive requirement changes (`CRITICAL`/`HIGH`) from cosmetic wording edits (`LOW`) focuses human review where risk actually lives.
 - Word-level color highlighting paired with grounded AI business impact briefs accelerates policy and contract governance.
+
+
+---
+
+# 🧪 Day 84 — AI-Powered SQL Test Case Generator
+
+## 1. Core Concept & Objective
+Syntactically valid SQL queries frequently contain subtle logic errors that silently corrupt ERP dashboards, financial reports, and reorder alerts. An AI-Powered SQL Test Case Generator analyzes a SQL query alongside its business rules, synthesizes targeted normal, boundary, and `NULL`-value test datasets, exports runnable SQL `INSERT` fixtures, executes the candidate query in an isolated in-memory SQLite test database, and compares actual returned rows against expected business outcomes to catch bugs prior to release.
+
+## 2. Boundary Value Analysis in SQL Testing
+- **Off-By-One Errors (`<` vs. `<=`, `>` vs. `>=`)**: One of the most common SQL defects in ERP reporting is writing `stock_qty <= 10` when the business rule requires strictly fewer than 10 units (`stock_qty < 10`), or `order_amount >= 50000` when escalation applies only above 50,000 (`order_amount > 50000`).
+- **Three-Point Boundary Probing**: For every numeric threshold `T`, testing `T - 1`, `T` (exact boundary), `T + 1`, and `0` guarantees that inclusive vs. strict operator mistakes immediately surface as a `FAIL` (`False Positive` or `False Negative`).
+
+## 3. SQL Three-Valued Logic & the `NULL` Trap
+- Standard SQL evaluates predicates using three-valued logic (`TRUE`, `FALSE`, `UNKNOWN`), not simple booleans.
+- Any comparison with `NULL` (`NULL < 10`, `NULL = 'ACTIVE'`, or `NULL != 'CANCELLED'`) evaluates to `UNKNOWN`, and `WHERE` clauses keep *only* rows evaluating to `TRUE`.
+- **Classic ERP Bug**: Filtering `WHERE order_amount > 50000 AND status != 'CANCELLED'` silently drops draft Purchase Orders whose `status` is `NULL`. Explicit `NULL`-value test cases expose this defect immediately and guide developers toward `COALESCE(status, '') != 'CANCELLED'` or `(status IS NULL OR status != 'CANCELLED')`.
+
+## 4. Automated Test Case Categories
+A comprehensive SQL test suite covers distinct verification categories:
+- `NORMAL_MATCH` & `NORMAL_NON_MATCH`: Baseline rows clearly satisfying or failing business filters.
+- `BOUNDARY_BELOW`, `BOUNDARY_EXACT`, `BOUNDARY_ABOVE`: Precision threshold verification (`9`, `10`, `11` for `< 10`).
+- `EDGE_ZERO`: Zero-quantity or extreme-value edge behavior.
+- `NULL_VALUE`: Explicit `NULL` injection across both numeric threshold columns and categorical status columns.
+
+## 5. Isolated Test Execution & Exportable SQL Fixtures
+- **In-Memory SQLite Sandbox (`:memory:`)**: Runs `CREATE TABLE`, executes generated `INSERT INTO ... VALUES (...)` rows, executes the read-only candidate `SELECT` query safely, and diffs actual primary keys against expected keys with zero side effects on production databases.
+- **Reusable `.sql` Fixtures**: Exporting clean `CREATE TABLE` + `INSERT INTO` scripts lets developers replay the exact failing test cases in local Oracle, PostgreSQL, or CI test containers.
+
+## 6. Grounded AI Failure Diagnosis
+- Deterministic SQLite execution decides exact `PASS` vs. `FAIL_LOGIC_BUG_DETECTED` verdicts—preventing false positives or hallucinated query outputs.
+- Local Ollama (`Qwen3`) explains *only* the verified failing test rows and recommends exact operator or `COALESCE` fixes.
+
+## 7. Key Concepts Learned
+- Testing SQL correctness requires validating query results against business rules, not merely checking SQL syntax.
+- Boundary triplets (`T - 1`, `T`, `T + 1`) systematically catch off-by-one comparison errors (`<=` vs. `<`, `>=` vs. `>`).
+- Explicit `NULL`-value test cases expose three-valued logic traps (`!=` dropping `NULL` rows) before production impact.
+- Running generated `INSERT` fixtures inside an isolated SQLite sandbox turns SQL validation into repeatable automated unit testing.
