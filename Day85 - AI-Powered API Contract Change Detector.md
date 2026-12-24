@@ -1215,15 +1215,11 @@ Tested via `python -m py_compile` and an end-to-end verification suite covering 
 
 ---
 
-## ▶️ How to Run Locally
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/c5fd98c4-461c-45e5-9a37-09af97db97dc" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/16d7af71-2c43-443d-ae88-26ecbc2501fc" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/7f3f5d6a-ce7d-4a1f-b050-da4977bc600e" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/7b6561f1-0c17-42de-9142-da4c9d9e7b03" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/3e6eb8b7-63db-486b-8ca3-d2bb3f2cc03c" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/775723db-2547-4554-9213-a209e8e76b7a" />
 
-```powershell
-cd d:\AI-Series\Practice-Lab\Day-85
-pip install -r requirements.txt
-
-# Interactive Streamlit UI:
-streamlit run app.py
-
-# Optional FastAPI CI/CD compatibility gate:
-uvicorn app:fastapi_app --host 0.0.0.0 --port 8000
-```
