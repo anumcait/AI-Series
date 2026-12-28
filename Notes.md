@@ -25039,3 +25039,97 @@ Modern applications rarely fail because of syntax errors inside a single service
 - Dereferencing `$ref` schemas exposes the full multi-endpoint blast radius of a shared model change.
 - Mapping contract diffs to a Consumer Registry turns raw OpenAPI diffs into actionable team-level deployment gates.
 - Pairing deterministic FastAPI compatibility checks with local LLM plain-English fixes accelerates safe DevOps releases.
+
+
+---
+
+# ♿ Day 86 — AI-Powered Web Accessibility Checker
+
+## 1. Overview & Motivation
+Modern web portals, ERP dashboards, and customer-facing storefronts are routinely deployed with silent accessibility defects—missing image alternative text, unlabeled form fields, faint low-contrast labels, skipped heading levels, and keyboard-unreachable clickable `<div>` elements. These barriers prevent screen reader users, keyboard-only operators, and low-vision readers from completing core tasks and expose organizations to WCAG 2.1 AA compliance failures.
+
+An **AI-Powered Web Accessibility Checker** combines deterministic DOM and CSS auditing (**Playwright + `axe-core`** with a built-in **WCAG 2.1 AA DOM & CSS Contrast Engine**) with a local LLM (**Ollama + Qwen3**) to detect violations objectively, classify them by severity and WCAG criterion, explain real-world user impact, and output ready-to-paste corrected HTML snippets before deployment.
+
+---
+
+## 2. Core Architecture & Workflow
+
+```
+Website URL / Uploaded HTML / Demo Page
+                  |
+                  v
+    HTML & Rendered DOM Ingestion
+  (Playwright + axe-core OR HTTP/HTML)
+                  |
+                  v
+    Deterministic WCAG 2.1 AA Checks
+  - Image alt & filename audit (1.1.1)
+  - Form <label> / ARIA audit (1.3.1 / 3.3.2)
+  - sRGB Contrast Math >= 4.5:1 (1.4.3)
+  - Heading Outline h1-h6 (2.4.6)
+  - Keyboard & Button/Link Names (2.1.1 / 4.1.2)
+  - lang, title, viewport, <main>, <th>
+                  |
+                  v
+   Severity Scoring & POUR Classification
+  (CRITICAL / SERIOUS / MODERATE / MINOR)
+                  |
+                  v
+       Ollama (Qwen3) AI Remediation
+  - Grounded Executive Fix Brief
+  - Per-Violation AI Fix Coach
+  - Before vs. After Corrected HTML
+                  |
+                  v
+    Multi-Format Reports & SQLite History
+      (HTML / JSON / Multi-Sheet Excel)
+```
+
+---
+
+## 3. WCAG 2.1 POUR Principles & Severity Model
+Web Content Accessibility Guidelines (WCAG 2.1) organize every technical requirement under four foundational **POUR** principles:
+- **Perceivable**: Information and UI components must be presentable in ways users can perceive (e.g., `1.1.1 Non-text Content` requiring `alt` attributes on `<img>`, `1.4.3 Contrast (Minimum)`, `1.4.4 Resize Text`, `1.3.1` landmarks and table `<th>` headers).
+- **Operable**: Interface components and navigation must be operable via keyboard and assistive devices (e.g., `2.1.1 Keyboard` banning non-focusable `<div onclick>`, `2.4.2 Page Titled`, `2.4.4 Link Purpose`, `2.4.6 Headings and Labels`).
+- **Understandable**: Information and UI operation must be understandable (e.g., `3.1.1 Language of Page` via `<html lang="en">`, `3.3.2 Labels or Instructions` for every `<input>`, `<select>`, and `<textarea>`).
+- **Robust**: Content must be interpretable reliably by browsers and assistive technologies (e.g., `4.1.2 Name, Role, Value` requiring discernible text or `aria-label` on icon-only `<button>` controls).
+
+Each detected violation is assigned a weighted severity (`CRITICAL: -14`, `SERIOUS: -9`, `MODERATE: -5`, `MINOR: -2`) to compute an objective **0–100 Accessibility Score** and compliance verdict (`WCAG 2.1 AA PASS`, `NEEDS REMEDIATION`, or `NON-COMPLIANT`).
+
+---
+
+## 4. Exact WCAG 2.1 Color Contrast Mathematics
+Visual contrast cannot be guessed by an LLM; it must be calculated mathematically from sRGB pixel channels:
+1. Normalize each 8-bit RGB channel (`0–255`) to `srgb = c / 255`.
+2. Linearize each channel:
+   - If `srgb <= 0.03928`: `c_lin = srgb / 12.92`
+   - Otherwise: `c_lin = ((srgb + 0.055) / 1.055) ** 2.4`
+3. Compute relative luminance:
+   - `L = 0.2126 * R_lin + 0.7152 * G_lin + 0.0722 * B_lin`
+4. Compute contrast ratio between lighter luminance `L1` and darker luminance `L2`:
+   - `Contrast Ratio = (L1 + 0.05) / (L2 + 0.05)` (ranging from `1.0:1` to `21.0:1`).
+
+WCAG 2.1 Level AA requires **`>= 4.5:1`** for normal body text and **`>= 3.0:1`** for large text (`>= 24px` normal or `>= 18.66px` bold). For example, light gray `#9ca3af` on white `#ffffff` measures **`2.54:1`** (FAIL), whereas interpolating the foreground toward `#70757e` lifts contrast to **`4.63:1`** (PASS).
+
+---
+
+## 5. Dual-Engine Scanning Strategy (Playwright + axe-core vs. Static Fallback)
+- **Live Browser Scanning (`Playwright + axe-core`)**: Launches headless Chromium to execute JavaScript, apply full external stylesheets, inspect computed styles, and run the industry-standard `axe-core` ruleset against the live rendered DOM.
+- **Built-In WCAG 2.1 AA DOM & CSS Contrast Engine**: Parses raw HTML and `<style>` blocks directly with Python's standard `html.parser`, evaluating 12 high-impact WCAG rules and exact contrast ratios with zero external browser binaries required. This guarantees reliable offline auditing of local HTML snippets, CI templates, and demo pages.
+
+---
+
+## 6. Grounded AI Remediation & Automated vs. Manual Limits
+Local **Ollama (`qwen3:4b`)** receives only the structured JSON list of verified violations—preventing hallucinated defects—and translates technical rule IDs (`image-alt`, `color-contrast`, `interactive-div-onclick`) into developer-friendly remediation summaries and drop-in HTML fixes.
+
+Automated accessibility checkers catch roughly 30%–57% of WCAG defects (structural markup, missing attributes, color math). Achieving full compliance still requires manual verification of keyboard `Tab` focus order, visible focus outlines, real screen reader flows (NVDA/VoiceOver), and whether human-written `alt` descriptions accurately convey business context.
+
+---
+
+## 7. Key Concepts Learned
+- **WCAG 2.1 AA & POUR Framework**: Mapping concrete HTML/CSS defects to Perceivable, Operable, Understandable, and Robust success criteria.
+- **Playwright + `axe-core` Integration**: Running automated headless browser accessibility audits with graceful static DOM fallback.
+- **Relative Luminance Contrast Calculation**: Computing exact `4.5:1` / `3.0:1` contrast ratios and programmatically suggesting accessible foreground colors.
+- **Semantic HTML vs. ARIA Patching**: Preferring native `<button>`, `<main>`, `<label for>`, and `<th scope="col">` elements over non-semantic `<div onclick>` patterns.
+- **Before-and-After Remediation Verification**: Pairing offending markup with corrected HTML snippets and re-scanning to verify a `100/100` `WCAG 2.1 AA PASS`.
+- **Grounded AI Explanation**: Separating deterministic rule detection from LLM-powered developer coaching and multi-format reporting (HTML, JSON, Excel, SQLite).
