@@ -2082,3 +2082,23 @@ if __name__ == "__main__":
 - **POUR & WCAG 2.1 AA**: Grouping violations into **Perceivable, Operable, Understandable, and Robust** helps frontend teams prioritize real user blockers (screen readers, keyboard-only navigation, low vision).
 - **Semantic HTML First**: Using native `<button>`, `<label for>`, `<main>`, `<th scope="col">`, and sequential `<h1>`→`<h2>` headings eliminates most accessibility bugs without complex ARIA workarounds.
 - **Automated vs. Manual Testing**: Automated scanners catch structural and mathematical defects quickly before deployment, but manual keyboard `Tab` testing and screen reader checks remain essential for full accessibility sign-off.
+
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/87a2dd86-a7e9-4a93-85a1-bea7a277178d" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/d8ddf73f-5219-465a-978e-2b39307d9911" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/4612af98-84ad-47c2-8824-b0478eb45b66" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/c07fe271-d21b-4c84-bd4f-5035982e8029" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/70e1324e-88d0-4a9f-b2b2-e3c65ddc0776" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/79d13274-be0a-42ae-964c-8e72212f3115" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/a2c85610-0a00-4e6a-b372-2190f94b19fd" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/bac164a9-d80c-4760-a066-2ece6d09d429" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/7ead19c2-49f0-4923-8ed6-db61571ef06e" />
+
+
+
+
+
+
+
+
+
