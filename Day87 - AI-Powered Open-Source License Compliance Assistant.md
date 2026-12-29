@@ -1710,3 +1710,21 @@ if __name__ == "__main__":
 - **Deployment-Context Governance**: A `GPL` dependency behaves differently under closed-source customer distribution (`BLOCK`) versus a hosted internal tool (`REVIEW`), whereas `AGPL-3.0-only` triggers source disclosure even over network/SaaS usage.
 - **Missing License = Copyright Risk**: Packages with `UNKNOWN` or missing licenses should always block release until an upstream `LICENSE` file is verified.
 - **Deterministic Gates + Grounded AI**: Automated SPDX policy engines make release gates repeatable in CI/CD, while local **Qwen3** translates license obligations into developer-friendly guidance and replacement reviews (with legal counsel holding final sign-off).
+
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/5c0c2834-616a-42a5-aa62-8faf8b04262e" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/74d02407-bc82-4500-bed9-4c4824812d65" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/5fdf08b0-0dc3-4bc3-9cf3-872383edb5a2" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/850d1849-e9a6-49c5-a92c-4d728c173135" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/07c65112-bd3b-4aed-a390-61abb80e078a" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/7793784c-b034-4636-9692-d764566e8fef" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/c0ce7558-11d0-47b9-ae7c-f4d024244a97" />
+
+
+
+
+
+
+
+
+
