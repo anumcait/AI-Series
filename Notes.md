@@ -25133,3 +25133,88 @@ Automated accessibility checkers catch roughly 30%–57% of WCAG defects (struct
 - **Semantic HTML vs. ARIA Patching**: Preferring native `<button>`, `<main>`, `<label for>`, and `<th scope="col">` elements over non-semantic `<div onclick>` patterns.
 - **Before-and-After Remediation Verification**: Pairing offending markup with corrected HTML snippets and re-scanning to verify a `100/100` `WCAG 2.1 AA PASS`.
 - **Grounded AI Explanation**: Separating deterministic rule detection from LLM-powered developer coaching and multi-format reporting (HTML, JSON, Excel, SQLite).
+
+
+---
+
+# ⚖️ Day 87 — AI-Powered Open-Source License Compliance Assistant
+
+## 1. Overview & Motivation
+Modern software applications assemble dozens or hundreds of third-party packages from ecosystems such as PyPI and npm. While open-source libraries accelerate delivery, each package carries legal obligations ranging from simple attribution (`MIT`, `Apache-2.0`) to strong copyleft source-disclosure requirements (`GPL-2.0`, `GPL-3.0`) or network-triggered source disclosure (`AGPL-3.0`), as well as copyright risk when a package omits license metadata entirely (`UNKNOWN`).
+
+An **AI-Powered Open-Source License Compliance Assistant** automates pre-release software dependency governance by scanning manifests (`requirements.txt`, `package-lock.json`, SPDX SBOMs, or installed environments), normalizing licenses into canonical **SPDX** identifiers, evaluating them against configurable company release policies, generating grounded **Ollama (Qwen3)** risk explanations and alternative package recommendations, and exporting audit-ready compliance reports and **SPDX 2.3 JSON SBOMs**.
+
+---
+
+## 2. Core Architecture & Workflow
+
+```
+Dependency Manifest / Environment
+(requirements.txt | package-lock.json | SPDX SBOM | Local Python Env)
+                         |
+                         v
+              Package Discovery Scan
+     (Syft CLI SBOM OR Native Manifest Parsers)
+                         |
+                         v
+        License Identification & SPDX Normalization
+  (Manifest Metadata -> Curated SPDX Registry -> importlib / PyPI)
+        - Handles compound `OR` (dual) & `AND` (strictest)
+                         |
+                         v
+            Company Policy Gate Evaluation
+  (Commercial Proprietary | SaaS | Internal | Permissive-Only)
+          -> APPROVED / REVIEW / BLOCK
+                         |
+                         v
+      Ollama (Qwen3) Risk Explanation & Alternatives
+  - Plain-English obligation & distribution impact summary
+  - Vetted permissive replacement packages for review
+                         |
+                         v
+      Compliance Reports, SPDX 2.3 SBOM & SQLite Log
+       (HTML / SPDX JSON / Compliance JSON / Excel)
+```
+
+---
+
+## 3. Open-Source License Taxonomy & Obligations
+Software license governance classifies SPDX identifiers into distinct risk families:
+- **Permissive (`MIT`, `MIT-0`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `PSF-2.0`)**: Allows commercial and proprietary integration with minimal obligations (typically preserving copyright notices and `Apache-2.0` `NOTICE` files).
+- **Weak Copyleft (`LGPL-2.1-only`, `LGPL-3.0-only`, `MPL-2.0`)**: Requires disclosing modifications to the library itself (or allowing relinking) without forcing the broader proprietary application to become open source.
+- **Strong Copyleft (`GPL-2.0-only`, `GPL-3.0-only`)**: Distributing combined or derivative works may obligate releasing the entire application's source code under the same GPL terms.
+- **Network Copyleft (`AGPL-3.0-only`)**: Extends strong copyleft to networked servers—merely offering the application as a SaaS service over a network can trigger full source disclosure.
+- **Source-Available / Non-OSI (`SSPL-1.0`, `BUSL-1.1`, `UNLICENSED`)**: Imposes commercial or hosted-service restrictions outside OSI open-source definitions.
+- **Unknown / Missing (`UNKNOWN`, `NOASSERTION`)**: Under default copyright law, code without a verifiable license grants zero permission to copy, modify, or redistribute, making undeclared dependencies a release blocker.
+
+---
+
+## 4. SPDX Identifiers & Compound Expressions (`OR` vs. `AND`)
+Raw package metadata frequently uses inconsistent strings (such as `"GNU General Public License v3 (GPLv3)"` or `"Apache Software License"`). Mapping these into canonical **SPDX** identifiers ensures deterministic policy evaluation across tools like **Anchore Syft** and CI/CD pipelines.
+
+Compound SPDX expressions follow strict Boolean semantics:
+- **Disjunctive (`A OR B`)**: Dual-licensed software (e.g., `MIT OR GPL-3.0-only` or `Apache-2.0 OR BSD-3-Clause`). The consuming organization may elect the most permissive option—so `MIT OR GPL-3.0-only` resolves to **Permissive**.
+- **Conjunctive (`A AND B`)**: Multi-licensed components where all license terms apply simultaneously (e.g., `MIT AND GPL-3.0-only`). The strictest obligation governs—so `MIT AND GPL-3.0-only` resolves to **Strong Copyleft**.
+
+---
+
+## 5. Policy-Driven Release Gates & Deployment Context
+License risk depends heavily on **how** the software is deployed:
+- **Commercial Proprietary Distribution**: Blocks `GPL`, `AGPL`, `SSPL/BUSL`, and `UNKNOWN`; routes `LGPL`/`MPL` to legal review.
+- **SaaS / Hosted Web Service**: Blocks `AGPL` (network trigger), `SSPL/BUSL`, and `UNKNOWN`, while routing `GPL` to legal review to verify no external binary distribution occurs.
+- **Internal Enterprise Tooling**: Allows Permissive and Weak Copyleft, flags `GPL`/`AGPL` to verify strictly internal scope, and still blocks `UNKNOWN` copyright exposure.
+- **Permissive-Only Open Source**: Permits only OSI permissive licenses and blocks all copyleft and unknown packages.
+
+---
+
+## 6. Grounded DevSecOps AI & Alternative Package Governance
+Deterministic parsers and SPDX rules handle package extraction, license normalization, and policy gating (`RELEASE_APPROVED`, `LEGAL_REVIEW_REQUIRED`, `BLOCK_RELEASE`). Local **Ollama (`qwen3:4b`)** consumes only the verified JSON findings to explain distribution obligations in plain English and present concrete permissive alternatives for engineering review (for example, `PyMySQL` (`MIT`) instead of `mysqlclient` (`GPL-2.0-only`), `pypdf` (`BSD-3-Clause`) instead of `PyMuPDF` (`AGPL-3.0-only`), `charset-normalizer` (`MIT`) instead of `chardet` (`LGPL-2.1-only`), and `pdf-lib` (`MIT`) instead of `itext-js` (`AGPL-3.0-only`)). Automated DevSecOps reviews accelerate triage while keeping final licensing sign-off with qualified legal counsel.
+
+---
+
+## 7. Key Concepts Learned
+- **SPDX Standard & SBOM Generation**: Normalizing raw metadata into SPDX identifiers and exporting interoperable **SPDX 2.3 JSON** Software Bills of Materials compatible with Anchore Syft.
+- **Compound License Semantics**: Differentiating dual-licensed `OR` expressions from combined-obligation `AND` expressions.
+- **Deployment-Aware Policy Governance**: Adjusting automated compliance gates across Commercial Distribution, SaaS, Internal Enterprise, and Permissive-Only profiles.
+- **Unknown License Detection**: Treating missing or undeclared license metadata as a high-severity copyright compliance blocker.
+- **Actionable DevSecOps Remediation**: Pairing every blocked or flagged package with vetted permissive alternatives and structured HTML, SPDX JSON, and multi-sheet Excel audit trails.
