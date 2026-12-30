@@ -25218,3 +25218,86 @@ Deterministic parsers and SPDX rules handle package extraction, license normaliz
 - **Deployment-Aware Policy Governance**: Adjusting automated compliance gates across Commercial Distribution, SaaS, Internal Enterprise, and Permissive-Only profiles.
 - **Unknown License Detection**: Treating missing or undeclared license metadata as a high-severity copyright compliance blocker.
 - **Actionable DevSecOps Remediation**: Pairing every blocked or flagged package with vetted permissive alternatives and structured HTML, SPDX JSON, and multi-sheet Excel audit trails.
+
+
+---
+
+# 📝 Day 88 — AI-Powered Automated Release Notes Generator
+
+## 1. Overview & Motivation
+Software teams frequently ship code across dozens of commits between release tags (`v1.0.0` → `v1.1.0`), yet manually reading raw Git logs to write release notes is slow, inconsistent, and error-prone. Developers and DevOps engineers require technical details—commit hashes, affected modules, schema migrations, and breaking changes—while business stakeholders and customers need clear, jargon-free summaries explaining operational value and upgrade impact.
+
+An **AI-Powered Automated Release Notes Generator** extracts commit histories between release tags from local Git repositories (**GitPython** / `git` CLI), **GitLab REST API v4**, or uploaded logs, classifies changes deterministically, flags breaking changes and Semantic Versioning mismatches, synthesizes dual-audience release notes using local **Ollama (`Qwen3`)**, maintains version-wise changelogs (`CHANGELOG.md`), and exports structured Markdown, HTML, and Excel release artifacts.
+
+---
+
+## 2. Core Architecture & Workflow
+
+```
+Git Repository / GitLab API / Raw Git Log
+   (Commit Range: from_tag..to_tag)
+                   |
+                   v
+          Change Extraction
+  (GitPython / git CLI / GitLab /compare)
+  - SHA, author, date, subject, body, diff stats, file paths
+                   |
+                   v
+    Commit Intelligence & Classification
+  - Conventional Commits (`feat`, `fix`, `perf`, `security`, `chore`)
+  - Breaking Change Detection (`!:` / `BREAKING CHANGE:` footer)
+  - Application Module Inference (scope + directory paths)
+  - SemVer Bump Validation (`MAJOR` / `MINOR` / `PATCH`)
+                   |
+                   v
+       Ollama (Qwen3) Dual Synthesis
+  - Technical Release Notes (Dev / DevOps)
+  - Business-Friendly Release Notes (Stakeholders)
+                   |
+                   v
+  Module Summaries, Version-Wise CHANGELOG.md,
+    SQLite History & Markdown / HTML / Excel Exports
+```
+
+---
+
+## 3. Git Commit Intelligence & Conventional Commits
+Structured commit messages following the **Conventional Commits** specification (`<type>(<scope>)[!]: <description>`) make release automation deterministic and auditable:
+- `feat(procurement): ...` → **New Features** (`MINOR` bump)
+- `fix(inventory): ...` → **Bug Fixes** (`PATCH` bump)
+- `perf(dashboard): ...` / `refactor(...)` → **Improvements** (`PATCH` bump)
+- `security(auth): ...` → **Security & Compliance**
+- `feat(invoicing)!: ...` or a `BREAKING CHANGE:` footer → **Breaking Changes** (`MAJOR` bump)
+- `chore(ci): ...` / `docs:` / `test:` → **Maintenance**
+
+When repositories contain non-conventional commit messages, keyword heuristics and changed file paths (`modules/procurement/...`, `api/invoicing/...`, `services/checkout/...`) infer both the change category and the affected application module.
+
+---
+
+## 4. Breaking Change Detection & SemVer Governance
+Silent breaking changes—such as changing an invoice API response schema or removing a deprecated webhook endpoint—cause downstream integration outages if buried inside minor releases. Combining commit metadata extraction with **Semantic Versioning (SemVer)** validation enforces release hygiene:
+- **Any Breaking Change** → recommends a **`MAJOR`** version increment (e.g., `v1.0.0` → `v2.0.0`), issuing a SemVer advisory if the release tag only increments the minor digit (`v1.1.0`).
+- **New Features without Breaking Changes** → recommends a **`MINOR`** increment (`v1.0.0` → `v1.1.0`).
+- **Bug Fixes & Performance Improvements only** → recommends a **`PATCH`** increment (`v3.0.0` → `v3.0.1`).
+
+---
+
+## 5. Dual-Audience Release Communication & Module Grouping
+Effective release communication separates technical traceability from business impact:
+- **Technical Release Notes**: Groups commits by Breaking Changes (with migration instructions), New Features, Bug Fixes, Improvements, and Security, preserving commit SHAs, author attribution, and a module-by-module metrics table.
+- **Business-Friendly Release Notes**: Translates commits into concise stakeholder highlights focused on workflow improvements, reliability gains, and pre-upgrade coordination steps.
+- **Version-Wise Changelog (`CHANGELOG.md`)**: Aggregates multiple tag ranges chronologically following the *Keep a Changelog* format (`Added`, `Changed`, `Fixed`, `Security`, `Breaking Changes`).
+
+---
+
+## 6. Grounded Local AI Summarization
+Local **Ollama (`qwen3:4b`)** receives only the structured, verified commit JSON extracted from Git/GitLab, preventing fabricated features or unverified metrics. When Ollama is unavailable, a deterministic grounded formatter produces identical technical, business, and `CHANGELOG.md` deliverables so CI/CD release pipelines never stall.
+
+---
+
+## 7. Key Concepts Learned
+- **Tag-to-Tag Git Extraction**: Querying exact commit ranges (`from_tag..to_tag`) via **GitPython**, `git` CLI, and **GitLab REST API v4** (`/repository/compare`).
+- **Conventional Commits & Breaking Detection**: Parsing scopes, `!` markers, and `BREAKING CHANGE:` footers to classify changes and verify SemVer bumps.
+- **Application Module Mapping**: Aggregating commits by business module (`Procurement`, `Inventory`, `Dashboard`, `Invoicing`, `Auth`) for targeted stakeholder updates.
+- **Dual-Audience Release Notes**: Producing synchronized Technical and Business-Friendly release documentation from a single source of Git truth.
+- **Automated Release Artifacts**: Exporting Markdown release notes, version-wise `CHANGELOG.md`, standalone HTML reports, Excel audit sheets, and SQLite release history.
