@@ -25301,3 +25301,83 @@ Local **Ollama (`qwen3:4b`)** receives only the structured, verified commit JSON
 - **Application Module Mapping**: Aggregating commits by business module (`Procurement`, `Inventory`, `Dashboard`, `Invoicing`, `Auth`) for targeted stakeholder updates.
 - **Dual-Audience Release Notes**: Producing synchronized Technical and Business-Friendly release documentation from a single source of Git truth.
 - **Automated Release Artifacts**: Exporting Markdown release notes, version-wise `CHANGELOG.md`, standalone HTML reports, Excel audit sheets, and SQLite release history.
+
+
+---
+
+# 📦 Day 89 — AI-Powered Dependency Upgrade Planner
+
+## 1. Overview & Motivation
+Upgrading software dependencies blindly in a working production application is one of the fastest ways to introduce runtime crashes, ABI incompatibilities, or silent data-validation regressions. Moving from `Pydantic v1` to `v2`, `SQLAlchemy 1.4` to `2.0`, `NumPy 1.x` to `2.x`, or `Express 4` to `5` involves breaking API changes and coupled peer-dependency constraints that cannot be safely applied in one sweeping `pip install --upgrade`.
+
+An **AI-Powered Dependency Upgrade Planner** ingests `requirements.txt` or `package.json`, compares installed versus proposed versions deterministically via Python's `packaging` library, inspects release notes for breaking changes, detects cross-package peer conflicts, groups upgrades into phased rollout waves, generates an actionable testing checklist and grounded **Ollama (`Qwen3`)** migration plan, and exports a ready-to-share **Markdown Migration Plan**.
+
+---
+
+## 2. Core Architecture & Workflow
+
+```
+Dependency Manifest (requirements.txt / package.json)
+                        |
+                        v
+            Current Version Extraction
+         (PEP 440 / SemVer via `packaging`)
+                        |
+                        v
+       Proposed / Target Version Comparison
+       (MAJOR / MINOR / PATCH / UP_TO_DATE)
+                        |
+                        v
+   Breaking-Change & Peer Compatibility Checks
+  - Release-note breaking signatures (`Pydantic v1->v2`, etc.)
+  - 0.x breaking thresholds (`FastAPI 0.99 -> 0.100+`)
+  - Cross-package peer rules (`FastAPI+Pydantic`, `Pandas+NumPy`, `React+React-DOM`)
+                        |
+                        v
+       Phased Wave Ordering & Testing Checklist
+  (Wave 1: Patches -> Wave 2: Minor Bridges -> Wave 3: Manual-Review Majors)
+                        |
+                        v
+     Ollama (Qwen3) AI Migration Plan & Exports
+     (MIGRATION_PLAN.md / HTML / JSON / Excel / SQLite)
+```
+
+---
+
+## 3. Version Comparison & Breaking-Change Intelligence
+Using `packaging.version.Version` ensures accurate comparison of semantic and PEP 440 versions rather than error-prone string splitting:
+- **`PATCH` (`3.1.2 → 3.1.5`)**: Bug fixes and security patches; assigned to **Wave 1 (`LOW_RISK`)** to establish a clean baseline first.
+- **`MINOR` (`2.31.0 → 2.32.3`)**: Backward-compatible features or bridge updates; assigned to **Wave 2 (`MODERATE_RISK`)**. Note that `0.x` libraries (such as `FastAPI 0.99 → 0.100+`) can introduce breaking changes on minor bumps and therefore require explicit threshold checks.
+- **`MAJOR` (`1.10.18 → 2.10.4`)**: High probability of breaking API changes (`ConfigDict`, `.model_dump()`, `@field_validator`, `sqlalchemy.text()`, `DataFrame.append()` removal); escalated to **Wave 3 (`MANUAL_REVIEW`)** with explicit code-review items.
+
+---
+
+## 4. Cross-Package Peer Compatibility Checks
+Evaluating packages in isolation misses ecosystem coupling. Checking target versions simultaneously across the manifest catches critical incompatibilities before installation:
+- **FastAPI & Pydantic (`FASTAPI_PYDANTIC_V2`)**: `fastapi < 0.100.0` does not support `pydantic >= 2.0.0`; both must be coordinated in lockstep.
+- **Pandas & NumPy (`PANDAS_NUMPY_V2`)**: `pandas < 2.2.2` suffers C-API ABI breakage when paired with `numpy >= 2.0.0`.
+- **React & React-DOM (`REACT_DOM_LOCKSTEP`)**: Mismatched major versions between `react` and `react-dom` fail at runtime and must always upgrade together.
+
+Any package involved in a compatibility conflict is automatically escalated to `MANUAL_REVIEW` and flagged at the top of the testing checklist.
+
+---
+
+## 5. Phased Wave Rollout Strategy & Verification Checklists
+Breaking a large dependency backlog into isolated waves minimizes blast radius and makes root-cause bisecting straightforward:
+1. **Wave 1 — Safe Patches**: Apply low-risk patch updates and verify smoke tests.
+2. **Wave 2 — Minor Upgrades & Bridges**: Apply backward-compatible minor upgrades and deprecation-warning bridges (e.g., `SQLALCHEMY_WARN_20=1` on SQLAlchemy 1.4).
+3. **Wave 3 — Major / Breaking Migrations**: Execute each major upgrade (or coupled pair) on a dedicated branch with targeted unit, serialization, schema, and staging regression checks.
+
+---
+
+## 6. Grounded AI Migration Planning
+Deterministic version comparison, release-note matching, and peer-conflict rules produce a verified JSON upgrade graph. Local **Ollama (`qwen3:4b`)** converts that verified graph into a structured **Markdown Migration Plan** detailing why waves are ordered as recommended, which code areas to inspect, and what to verify afterward—falling back cleanly to a grounded deterministic template whenever Ollama is offline.
+
+---
+
+## 7. Key Concepts Learned
+- **PEP 440 & SemVer Parsing (`packaging`)**: Classifying `MAJOR`, `MINOR`, `PATCH`, `DOWNGRADE`, and `UP_TO_DATE` transitions accurately across Python and npm manifests.
+- **Release-Note Breaking-Change Analysis**: Translating major library upgrades (`Pydantic v1 → v2`, `SQLAlchemy 1.4 → 2.0`, `Express 4 → 5`) into concrete code-review actions.
+- **Cross-Package Compatibility Rules**: Catching coupled peer-dependency conflicts before touching a working environment.
+- **Phased Wave Upgrade Ordering**: Sequencing safe patches, bridge releases, and isolated major migrations to reduce upgrade risk.
+- **Actionable Migration Artifacts**: Exporting Markdown migration plans, interactive testing checklists, standalone HTML reports, Excel workbooks, and SQLite audit history.
