@@ -1498,3 +1498,19 @@ if __name__ == "__main__":
 - **0.x Breaking Thresholds & Peer Conflicts**: Catching coupled constraints (`FastAPI < 0.100 + Pydantic v2`, `Pandas < 2.2.2 + NumPy v2`, `React + React-DOM`) prevents broken builds before installing a single package.
 - **Phased Wave Rollouts**: Sequencing patches first, minor bridges second, and isolated major migrations last keeps test failures small and reversible.
 - **Grounded AI Migration Planning**: Local **Qwen3** synthesizes verified version deltas and release notes into a structured Markdown migration plan and verification checklist without inventing fake breaking changes.
+
+### Screenshots
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/0c776d2a-0124-4f2c-866f-8c1e17349f1a" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/394208fd-7547-4620-bd58-e9bdabee4bb1" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/7df46081-9d51-4153-82f9-5911d17b13a4" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/3e57557a-5ac8-4f79-9953-742cd38f47d0" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/0a21c4b3-2eb5-486d-8423-d9a2a9931dbd" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/2a5df12c-e070-4e81-812b-31e6deff2948" />
+<img width="500" height="250" alt="image" src="https://github.com/user-attachments/assets/d454d0f4-6c2e-4293-9710-ff2c21294473" />
+
+
+
+
+
+
+
